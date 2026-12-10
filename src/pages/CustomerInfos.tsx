@@ -4,12 +4,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Plus } from "lucide-react";
+import { maintenanceServiceLabel } from "@/lib/maintenanceServices";
+import { buildNewLabelState } from "@/lib/vehicleNav";
 
 export default function CustomerInfos() {
   const navigate = useNavigate();
   const location = useLocation();
   const { vehicle, owner } = location.state || {};
-  console.log(vehicle);
 
   const formatInteger = (value: number | null | undefined) => {
     if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -89,28 +90,31 @@ export default function CustomerInfos() {
             </p>
           </div>
 
-          {vehicle.labels?.length > 0 && (
-            <div className="flex flex-col">
-              <div className="flex items-center justify-between mt-6 mb-2">
-                <h2 className="text-lg font-bold text-brand-black">
-                  Itens Aplicados
-                </h2>
-                <Button
-                  onClick={() =>
-                    navigate("/app/add-label", {
-                      state: {
-                        vehicleId: vehicle.id,
-                        currentMileage: vehicle.currentMileage,
-                      },
-                    })
-                  }
-                  className="flex items-center gap-2 bg-brand hover:bg-brand-hover text-white"
-                >
-                  <Plus size={16} />
-                  Adicionar novo item
-                </Button>
-              </div>
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between mt-6 mb-2">
+              <h2 className="text-lg font-bold text-brand-black">
+                Itens Aplicados
+              </h2>
+              <Button
+                onClick={() =>
+                  navigate("/app/add-label", {
+                    state: buildNewLabelState(vehicle),
+                  })
+                }
+                className="flex items-center gap-2 bg-brand hover:bg-brand-hover text-white"
+              >
+                <Plus size={16} />
+                Nova etiqueta
+              </Button>
+            </div>
 
+            {!(vehicle.labels?.length > 0) && (
+              <p className="text-sm text-gray-500">
+                Nenhum item aplicado neste veículo ainda.
+              </p>
+            )}
+
+            {vehicle.labels?.length > 0 && (
               <div className="overflow-y-auto pr-2 space-y-4 max-h-[40vh]">
                 {vehicle.labels.map((label: any, idx: number) => (
                   <Card
@@ -139,13 +143,35 @@ export default function CustomerInfos() {
                               className="p-3 border rounded-lg bg-gray-50"
                             >
                               <p>
-                                <span className="font-semibold">Tipo:</span>{" "}
-                                {item.typeDescription}
+                                <span className="font-semibold">Serviço:</span>{" "}
+                                {maintenanceServiceLabel(
+                                  item.providedServiceId,
+                                  item.maintenanceTypeName ??
+                                    item.typeDescription,
+                                )}
                               </p>
                               <p>
                                 <span className="font-semibold">Marca:</span>{" "}
                                 {item.brand}
                               </p>
+                              {item.packageType && (
+                                <p>
+                                  <span className="font-semibold">
+                                    Embalagem:
+                                  </span>{" "}
+                                  {item.packageType}
+                                </p>
+                              )}
+                              {(item.composition || item.viscosity) && (
+                                <p>
+                                  <span className="font-semibold">
+                                    Composição / viscosidade:
+                                  </span>{" "}
+                                  {[item.composition, item.viscosity]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </p>
+                              )}
                               <p>
                                 <span className="font-semibold">
                                   Especificação:
@@ -174,8 +200,8 @@ export default function CustomerInfos() {
                   </Card>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

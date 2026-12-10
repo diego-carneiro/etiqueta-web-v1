@@ -35,7 +35,6 @@ export const getVehicleByPlate = async (
   licensePlate: string,
 ): Promise<Vehicle> => {
   const response = await api.get(`/vehicles/${licensePlate}`);
-  console.log(response.data);
 
   return response.data;
 };

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { ChevronLeft, ChevronRight, Loader2, UsersRound } from "lucide-react";
 import { useLabels } from "@/api/hooks/useLabels";
+import ErrorState from "@/components/ErrorState";
 
 export default function AdminLogsPage() {
   const PAGE_SIZE = 10;
@@ -24,11 +25,12 @@ export default function AdminLogsPage() {
     isLoading,
     isError,
     error,
+    refetch,
+    isRefetching,
   } = useLabels({
     params: {
-      limit: PAGE_SIZE,
       employeeName: employeeNameFilter || undefined,
-      vehicleLicensePlate: vehiclePlateFilter || undefined,
+      licensePlate: vehiclePlateFilter || undefined,
     },
     paginationHeaders: {
       page: currentPage,
@@ -80,9 +82,12 @@ export default function AdminLogsPage() {
   if (isError) {
     return (
       <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          Erro ao carregar logs: {error?.message || "Erro desconhecido"}
-        </div>
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar os logs"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
       </div>
     );
   }
@@ -96,7 +101,9 @@ export default function AdminLogsPage() {
               <UsersRound className="text-brand h-5 w-5" />
             </div>
             <div>
-              <p className="font-display text-2xl font-extrabold text-brand-black">{totalCount}</p>
+              <p className="font-display text-2xl font-extrabold text-brand-black">
+                {totalCount}
+              </p>
               <p className="text-sm text-gray-500">Registros</p>
             </div>
           </CardContent>
@@ -200,8 +207,8 @@ export default function AdminLogsPage() {
         {totalPages > 1 && (
           <div className="border-t border-gray-100 px-6 py-3 flex items-center justify-between">
             <p className="text-sm text-gray-500">
-              Página {currentPage} de {totalPages} &mdash; {totalCount} registros
-              no total
+              Página {currentPage} de {totalPages} &mdash; {totalCount}{" "}
+              registros no total
             </p>
 
             <div className="flex items-center gap-1">

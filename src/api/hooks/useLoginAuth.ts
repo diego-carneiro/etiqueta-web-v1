@@ -1,19 +1,39 @@
 import { useMutation } from "@tanstack/react-query";
-import { companyLogin, adminLogin } from "../services/loginService";
+import {
+  adminLogin,
+  companyLogin,
+  type LoginResponse,
+} from "../services/loginService";
 import { authStorage } from "../authStorage";
+import { mutationFeedback } from "../mutationFeedback";
+
+const INVALID_CREDENTIALS =
+  "E-mail ou senha incorretos. Verifique os dados e tente novamente.";
+
+// O sucesso do login é comunicado pela própria tela (boas-vindas ou aviso de
+// cadastro em análise), por isso o toast automático fica desligado.
+const loginFeedback = mutationFeedback({
+  success: false,
+  error: {
+    title: "Não foi possível entrar",
+    byStatus: { 400: INVALID_CREDENTIALS, 401: INVALID_CREDENTIALS },
+  },
+});
+
+const saveSession = (data: LoginResponse) => {
+  if (data?.token) authStorage.setToken(data.token);
+};
 
 export const useCompanyLogin = () =>
   useMutation({
     mutationFn: companyLogin,
-    onSuccess: (data) => {
-      authStorage.setToken(data.token);
-    },
+    meta: loginFeedback,
+    onSuccess: saveSession,
   });
 
 export const useAdminLogin = () =>
   useMutation({
     mutationFn: adminLogin,
-    onSuccess: (data) => {
-      authStorage.setToken(data.token);
-    },
+    meta: loginFeedback,
+    onSuccess: saveSession,
   });

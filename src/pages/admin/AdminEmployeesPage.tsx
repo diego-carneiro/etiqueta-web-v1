@@ -10,11 +10,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useEmployees } from "@/api/hooks/useEmployee";
-import {
-  listEmployees,
-  type Employee,
-} from "@/api/services/employeeService";
+import { listEmployees, type Employee } from "@/api/services/employeeService";
 import { SearchRouteInput } from "@/components/ui/input/search-route-input";
+import ErrorState from "@/components/ErrorState";
+import { feedback } from "@/lib/feedback";
 
 const PAGE_SIZE = 10;
 
@@ -26,12 +25,13 @@ export default function AdminEmployeesPage() {
   const [isSearchingByStore, setIsSearchingByStore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading, isError, error } = useEmployees({
-    paginationHeaders: {
-      page: currentPage,
-      pageSize: PAGE_SIZE,
-    },
-  });
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useEmployees({
+      paginationHeaders: {
+        page: currentPage,
+        pageSize: PAGE_SIZE,
+      },
+    });
 
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 0;
@@ -72,6 +72,12 @@ export default function AdminEmployeesPage() {
     });
   };
 
+  const handleSearchError = (searchError: unknown) =>
+    feedback.error({
+      error: searchError,
+      title: "Não foi possível buscar funcionários",
+    });
+
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages) {
       return;
@@ -83,9 +89,12 @@ export default function AdminEmployeesPage() {
   if (isError) {
     return (
       <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          Erro ao carregar funcionários: {error?.message || "Erro desconhecido"}
-        </div>
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar os funcionários"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
       </div>
     );
   }
@@ -113,8 +122,11 @@ export default function AdminEmployeesPage() {
             placeholder="Digite o nome"
             minLength={0}
             debounceMs={250}
-            fetcher={(query) => fetchEmployeesByFilters(query, searchStoreFilter)}
+            fetcher={(query) =>
+              fetchEmployeesByFilters(query, searchStoreFilter)
+            }
             onLoadingChange={setIsSearchingByName}
+            onError={handleSearchError}
             onResults={(results, query) => {
               setSearchNameFilter(query);
               setSearchedEmployees(results);
@@ -127,8 +139,11 @@ export default function AdminEmployeesPage() {
             placeholder="Digite a loja"
             minLength={0}
             debounceMs={250}
-            fetcher={(query) => fetchEmployeesByFilters(searchNameFilter, query)}
+            fetcher={(query) =>
+              fetchEmployeesByFilters(searchNameFilter, query)
+            }
             onLoadingChange={setIsSearchingByStore}
+            onError={handleSearchError}
             onResults={(results, query) => {
               setSearchStoreFilter(query);
               setSearchedEmployees(results);

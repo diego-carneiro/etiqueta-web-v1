@@ -50,8 +50,9 @@ export const getCustomerData = async ({
   page,
   pageSize,
 }: GetCustomersParams): Promise<CustomersResponse> => {
+  // O backend lê a paginação dos headers, não da query string.
   const response = await api.get("/customers", {
-    params: { page, pageSize },
+    headers: { page: String(page), pageSize: String(pageSize) },
   });
 
   return response.data;
@@ -91,7 +92,6 @@ export const listCustomers = async ({
       [queryParam]: query,
     },
   });
-  console.log(response.data);
 
   return normalizeListResponse<Customer>(response.data);
 };

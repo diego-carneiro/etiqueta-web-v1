@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { EmailInput } from "@/components/ui/input/email-input";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRegisterCompany } from "@/api/hooks/useRegisterAuth";
 import BrandLogo from "@/components/BrandLogo";
+import { MAINTENANCE_SERVICES } from "@/lib/maintenanceServices";
 
 const ENABLE_VALIDATIONS = import.meta.env.VITE_ENABLE_VALIDATIONS !== "false";
 
@@ -23,29 +24,75 @@ const STEPS = [
   "Termos de uso",
 ];
 
-const SERVICES = [
-  "Óleo motor",
-  "Óleo de freio",
-  "Filtro cabine",
-  "Óleo de câmbio manual",
-  "Óleo de Direção",
-  "Outros serviços",
-  "Óleo de câmbio automático parcial",
-  "Limpeza arrefecimento",
-  "Filtro de óleo",
-  "Óleo de câmbio automático comple.",
-  "Filtro de Ar",
-  "Filtro de combus",
+const BRAZILIAN_STATES = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
 ];
 
-const DEFAULT_DAYS = [
-  { day: "Segunda-feira", active: false, start: "08:00", end: "18:00" },
-  { day: "Terça-feira", active: false, start: "08:00", end: "18:00" },
-  { day: "Quarta-feira", active: false, start: "08:00", end: "18:00" },
-  { day: "Quinta-feira", active: false, start: "08:00", end: "18:00" },
-  { day: "Sexta-feira", active: false, start: "08:00", end: "18:00" },
-  { day: "Sábado", active: false, start: "08:00", end: "15:00" },
-  { day: "Domingo", active: false, start: "08:00", end: "15:00" },
+// `dayOfWeek` segue o enum DayOfWeek do backend (.NET): 0 = domingo ... 6 = sábado.
+const DEFAULT_DAYS: Schedule[] = [
+  {
+    day: "Segunda-feira",
+    dayOfWeek: 1,
+    active: false,
+    start: "08:00",
+    end: "18:00",
+  },
+  {
+    day: "Terça-feira",
+    dayOfWeek: 2,
+    active: false,
+    start: "08:00",
+    end: "18:00",
+  },
+  {
+    day: "Quarta-feira",
+    dayOfWeek: 3,
+    active: false,
+    start: "08:00",
+    end: "18:00",
+  },
+  {
+    day: "Quinta-feira",
+    dayOfWeek: 4,
+    active: false,
+    start: "08:00",
+    end: "18:00",
+  },
+  {
+    day: "Sexta-feira",
+    dayOfWeek: 5,
+    active: false,
+    start: "08:00",
+    end: "18:00",
+  },
+  { day: "Sábado", dayOfWeek: 6, active: false, start: "08:00", end: "15:00" },
+  { day: "Domingo", dayOfWeek: 0, active: false, start: "08:00", end: "15:00" },
 ];
 
 function generateTimeSlots(): string[] {
@@ -68,12 +115,15 @@ type StoreFormData = {
   street: string;
   number: string;
   neighborhood: string;
+  city: string;
+  state: string;
   socialMedia: string;
   websiteUrl: string;
 };
 
 type Schedule = {
   day: string;
+  dayOfWeek: number;
   active: boolean;
   start: string;
   end: string;
@@ -82,7 +132,8 @@ type Schedule = {
 type ModalState = { open: boolean; title: string; message: string };
 
 export default function SignUpPage() {
-  const { mutateAsync: registerCompany } = useRegisterCompany();
+  const { mutate: registerCompany, isPending: isRegistering } =
+    useRegisterCompany();
   const navigate = useNavigate();
 
   const availableTimeSlots = useMemo(() => generateTimeSlots(), []);
@@ -104,6 +155,8 @@ export default function SignUpPage() {
     street: "",
     number: "",
     neighborhood: "",
+    city: "",
+    state: "",
     socialMedia: "",
     websiteUrl: "",
   });
@@ -111,7 +164,7 @@ export default function SignUpPage() {
     Partial<Record<keyof StoreFormData, boolean>>
   >({});
 
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [selectedServices, setSelectedServices] = useState<number[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>(DEFAULT_DAYS);
 
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -159,7 +212,10 @@ export default function SignUpPage() {
     const errors: Partial<Record<keyof StoreFormData, boolean>> = {};
     let hasError = false;
 
-    const optionalFields: (keyof StoreFormData)[] = ["socialMedia", "websiteUrl"];
+    const optionalFields: (keyof StoreFormData)[] = [
+      "socialMedia",
+      "websiteUrl",
+    ];
 
     (Object.keys(storeFormData) as (keyof StoreFormData)[]).forEach((key) => {
       if (optionalFields.includes(key)) return;
@@ -222,7 +278,7 @@ export default function SignUpPage() {
     }
   };
 
-  const toggleService = (service: string) => {
+  const toggleService = (service: number) => {
     setSelectedServices((prev) =>
       prev.includes(service)
         ? prev.filter((s) => s !== service)
@@ -246,7 +302,7 @@ export default function SignUpPage() {
     );
   };
 
-  const handleFinalize = async () => {
+  const handleFinalize = () => {
     if (ENABLE_VALIDATIONS && (!acceptedTerms || !acceptedPrivacy)) {
       showError(
         "Acordos necessários",
@@ -255,11 +311,13 @@ export default function SignUpPage() {
       return;
     }
 
-    try {
-      await registerCompany({
-        legalName: storeFormData.legalName,
-        tradeName: storeFormData.tradeName,
-        taxId: storeFormData.cnpj,
+    // Erros da API são exibidos pelo ErrorModal global (ver useRegisterAuth).
+    registerCompany(
+      {
+        legalName: storeFormData.legalName.trim(),
+        tradeName: storeFormData.tradeName.trim(),
+        // O backend aceita no máximo 14 caracteres: envia só os dígitos do CNPJ.
+        taxId: storeFormData.cnpj.replace(/\D/g, ""),
         email,
         password,
         socialMedia: storeFormData.socialMedia,
@@ -270,29 +328,23 @@ export default function SignUpPage() {
           number: Number(storeFormData.number),
           additionalInfo: "",
           neighborhood: storeFormData.neighborhood,
-          city: "",
-          state: "",
+          city: storeFormData.city.trim(),
+          state: storeFormData.state,
         },
         phoneNumbers: [],
-        providedServiceIds: selectedServices.map((_, i) => i + 1),
+        // IDs reais do catálogo do backend (ver src/lib/maintenanceServices.ts).
+        providedServiceIds: [...selectedServices].sort((a, b) => a - b),
         openingHours: schedules
           .filter((s) => s.active)
-          .map((s, index) => ({
-            day: index,
+          .map((s) => ({
+            day: s.dayOfWeek,
             start: s.start,
             end: s.end,
             description: s.day,
           })),
-      });
-
-      setSuccessModal(true);
-    } catch (error: any) {
-      showError(
-        "Erro ao cadastrar",
-        error?.response?.data?.message ??
-          "Erro inesperado ao realizar cadastro.",
-      );
-    }
+      },
+      { onSuccess: () => setSuccessModal(true) },
+    );
   };
 
   const inputClass = (hasError?: boolean) =>
@@ -435,19 +487,22 @@ export default function SignUpPage() {
                             key: "cnpj",
                             label: "CNPJ",
                             placeholder: "00.000.000/0000-00",
+                            maxLength: 18,
                           },
                           {
                             key: "legalName",
                             label: "Razão social",
                             placeholder: "Empresa LTDA",
+                            maxLength: 200,
                           },
                           {
                             key: "tradeName",
                             label: "Nome fantasia",
                             placeholder: "Nome da loja",
+                            maxLength: 200,
                           },
                         ] as const
-                      ).map(({ key, label, placeholder }) => (
+                      ).map(({ key, label, placeholder, maxLength }) => (
                         <div key={key}>
                           <Label className="text-brand mb-1 text-xs block">
                             {label}
@@ -459,6 +514,7 @@ export default function SignUpPage() {
                             }
                             className={inputClass(storeFormErrors[key])}
                             placeholder={placeholder}
+                            maxLength={maxLength}
                           />
                         </div>
                       ))}
@@ -513,6 +569,11 @@ export default function SignUpPage() {
                             label: "Bairro",
                             placeholder: "Centro",
                           },
+                          {
+                            key: "city",
+                            label: "Cidade",
+                            placeholder: "São Paulo",
+                          },
                         ] as const
                       ).map(({ key, label, placeholder }) => (
                         <div key={key}>
@@ -529,6 +590,29 @@ export default function SignUpPage() {
                           />
                         </div>
                       ))}
+                      <div>
+                        <Label
+                          htmlFor="state"
+                          className="text-brand mb-1 text-xs block"
+                        >
+                          Estado (UF)
+                        </Label>
+                        <select
+                          id="state"
+                          value={storeFormData.state}
+                          onChange={(e) =>
+                            handleStoreFormChange("state", e.target.value)
+                          }
+                          className={`w-full rounded-md px-3 ${inputClass(storeFormErrors.state)} ${storeFormData.state ? "" : "text-gray-500"}`}
+                        >
+                          <option value="">Selecione</option>
+                          {BRAZILIAN_STATES.map((uf) => (
+                            <option key={uf} value={uf}>
+                              {uf}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -593,17 +677,18 @@ export default function SignUpPage() {
                     Serviços prestados
                   </Label>
                   <div className="grid grid-cols-3 gap-3">
-                    {SERVICES.map((service) => {
-                      const isSelected = selectedServices.includes(service);
+                    {MAINTENANCE_SERVICES.map((service) => {
+                      const isSelected = selectedServices.includes(service.id);
                       return (
                         <button
-                          key={service}
+                          key={service.id}
                           type="button"
-                          onClick={() => toggleService(service)}
+                          aria-pressed={isSelected}
+                          onClick={() => toggleService(service.id)}
                           className="relative flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-all border bg-white border-gray-300 text-gray-700"
                         >
                           <span className="text-left flex-1 pr-2">
-                            {service}
+                            {service.label}
                           </span>
                           <div
                             className={`relative w-11 h-6 rounded-full transition-colors ${isSelected ? "bg-brand" : "bg-gray-300"}`}
@@ -779,11 +864,19 @@ export default function SignUpPage() {
               <Button
                 onClick={handleFinalize}
                 disabled={
-                  ENABLE_VALIDATIONS && (!acceptedTerms || !acceptedPrivacy)
+                  isRegistering ||
+                  (ENABLE_VALIDATIONS && (!acceptedTerms || !acceptedPrivacy))
                 }
                 className="bg-brand hover:bg-brand-hover text-white px-8 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Finalizar
+                {isRegistering ? (
+                  <>
+                    <Loader2 className="animate-spin" />
+                    Finalizando...
+                  </>
+                ) : (
+                  "Finalizar"
+                )}
               </Button>
             )}
           </div>

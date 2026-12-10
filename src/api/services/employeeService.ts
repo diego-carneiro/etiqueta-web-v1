@@ -5,8 +5,16 @@ export interface CreateEmployeeDTO {
   name: string;
   email: string;
   password: string;
-  taxId: string;
+  /** CPF: opcional na API (o cadastro da Web Loja não pede). */
+  taxId?: string;
   companyId: string;
+}
+
+/** PATCH /employees/{id}: só os campos enviados são alterados. */
+export interface PatchEmployeeDTO {
+  name?: string;
+  email?: string;
+  password?: string;
 }
 
 export interface Employee {
@@ -98,4 +106,11 @@ export const updateEmployee = async (
 
 export const deleteEmployee = async (employeeId: string): Promise<void> => {
   await api.delete(`/employees/${employeeId}`);
+};
+
+export const patchEmployee = async (
+  employeeId: string,
+  data: PatchEmployeeDTO,
+): Promise<void> => {
+  await api.patch(`/employees/${employeeId}`, data);
 };

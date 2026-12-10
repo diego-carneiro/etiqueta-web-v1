@@ -3,12 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useCreateEmployee } from "@/api/hooks/useEmployee";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { feedback } from "@/lib/feedback";
 
 export default function EmployeeRegister() {
   const navigate = useNavigate();
@@ -19,7 +14,6 @@ export default function EmployeeRegister() {
     taxId: "",
   });
 
-  const [showErrorDialog, setShowErrorDialog] = useState(false);
   const { mutate, isPending } = useCreateEmployee();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -31,17 +25,41 @@ export default function EmployeeRegister() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const companyId = localStorage.getItem("companyId") ?? "";
+
+    const missingFields = [
+      !formData.name.trim() && "Nome",
+      !formData.taxId.trim() && "CPF",
+      !formData.email.trim() && "E-mail",
+      !formData.password && "Senha",
+    ].filter((field): field is string => Boolean(field));
+
+    if (missingFields.length > 0) {
+      feedback.error({
+        title: "Campos obrigatórios",
+        message: "Preencha todos os campos para cadastrar o funcionário.",
+        details: missingFields.map((field) => `${field} não informado.`),
+      });
+      return;
+    }
+
+    const companyId = localStorage.getItem("companyId");
+    if (!companyId) {
+      feedback.error({
+        title: "Loja não identificada",
+        message:
+          "Não encontramos a loja vinculada à sua sessão. Saia e entre novamente para continuar.",
+      });
+      return;
+    }
+
+    // Sucesso e erro são comunicados pelo feedback global (ver useEmployee).
+    // Em caso de erro, os dados digitados são mantidos para correção.
     mutate(
       { ...formData, companyId },
       {
         onSuccess: () => {
           setFormData({ name: "", email: "", password: "", taxId: "" });
           navigate("/app/employees");
-        },
-        onError: () => {
-          setShowErrorDialog(true);
-          setFormData({ name: "", email: "", password: "", taxId: "" });
         },
       },
     );
@@ -109,18 +127,6 @@ export default function EmployeeRegister() {
           </Button>
         </div>
       </form>
-
-      <Dialog open={showErrorDialog} onOpenChange={setShowErrorDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Erro ao cadastrar funcionário</DialogTitle>
-            <p>
-              Houve um problema ao tentar cadastrar o funcionário. Tente
-              novamente.
-            </p>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

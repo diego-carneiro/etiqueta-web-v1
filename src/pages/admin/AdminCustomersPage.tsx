@@ -12,6 +12,8 @@ import {
 import { useCustomer } from "@/api/hooks/useCustomer";
 import { listCustomers, type Customer } from "@/api/services/customerService";
 import { SearchRouteInput } from "@/components/ui/input/search-route-input";
+import ErrorState from "@/components/ErrorState";
+import { feedback } from "@/lib/feedback";
 
 const PAGE_SIZE = 10;
 
@@ -44,6 +46,8 @@ export default function AdminCustomersPage() {
     isLoading,
     isError,
     error,
+    refetch,
+    isRefetching,
   } = useCustomer({
     page: currentPage,
     pageSize: PAGE_SIZE,
@@ -64,7 +68,9 @@ export default function AdminCustomersPage() {
         : isPendingCustomer(customer),
     );
   }, [customersSource, view]);
-  const visibleClients = searchTerm ? clientsByView : clientsByView.slice(0, PAGE_SIZE);
+  const visibleClients = searchTerm
+    ? clientsByView
+    : clientsByView.slice(0, PAGE_SIZE);
   const isPageLoading = isLoading || isSearching;
 
   const visiblePages = useMemo(
@@ -98,9 +104,12 @@ export default function AdminCustomersPage() {
   if (isError) {
     return (
       <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          Erro ao carregar clientes: {error?.message || "Erro desconhecido"}
-        </div>
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar os clientes"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
       </div>
     );
   }
@@ -156,6 +165,12 @@ export default function AdminCustomersPage() {
             debounceMs={250}
             fetcher={(query) => listCustomers({ query })}
             onLoadingChange={setIsSearching}
+            onError={(searchError) =>
+              feedback.error({
+                error: searchError,
+                title: "Não foi possível buscar clientes",
+              })
+            }
             onResults={(results, query) => {
               setSearchTerm(query);
               setSearchedCustomers(results);

@@ -3,12 +3,21 @@ import {
   createVehicle,
   getVehicleById,
   getVehicleByPlate,
-  VehicleParams,
+  type VehicleParams,
 } from "../services/carsService";
+import { mutationFeedback } from "../mutationFeedback";
 
 export const useCreateVehicle = () =>
   useMutation({
     mutationFn: (params: VehicleParams) => createVehicle(params),
+    meta: mutationFeedback<unknown, VehicleParams>({
+      success: {
+        title: "Veículo cadastrado",
+        description: (_data, vehicle) =>
+          `O veículo de placa ${vehicle.licensePlate} foi cadastrado.`,
+      },
+      error: { title: "Não foi possível cadastrar o veículo" },
+    }),
   });
 
 export const useVehicleById = (vehicleId: string) =>

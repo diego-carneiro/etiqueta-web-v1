@@ -1,9 +1,24 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Tags } from "lucide-react";
-import { useCompaniesDashboard } from "@/api/hooks/useCompanies";
+import {
+  useCompaniesDashboard,
+  useMyCompany,
+} from "@/api/hooks/useCompanies";
+import ErrorState from "@/components/ErrorState";
 
 export default function UserDashboard() {
-  const { data, isLoading, isError } = useCompaniesDashboard();
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useCompaniesDashboard();
+  const { data: company } = useMyCompany();
+  const storeName = company?.tradeName || company?.legalName || "";
+
+  // Ex.: "Sábado, 13 de novembro".
+  const today = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const todayLabel = today.charAt(0).toUpperCase() + today.slice(1);
 
   if (isLoading) {
     return (
@@ -16,16 +31,26 @@ export default function UserDashboard() {
   if (isError) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-brand-light px-6">
-        <p className="text-red-500 text-lg">
-          Erro ao carregar dados do painel.
-        </p>
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar o painel"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-brand-light px-6">
-      <div className="flex flex-wrap items-center justify-center gap-8">
+    <div className="flex flex-col min-h-screen bg-brand-light p-8">
+      <header className="mb-8">
+        <p className="text-sm text-gray-500">{todayLabel}</p>
+        <h1 className="font-display text-2xl font-extrabold uppercase text-brand-black">
+          {storeName}
+        </h1>
+      </header>
+
+      <div className="flex flex-1 flex-wrap items-center justify-center gap-8">
         <Card className="flex-row items-center bg-white border-none shadow-sm pr-10">
           <CardContent className="flex items-center gap-4 p-6">
             <div className="flex items-center justify-center w-10 h-10 bg-brand-light rounded-full">

@@ -10,9 +10,11 @@ import {
 } from "@/components/ui/table";
 import { UsersRound } from "lucide-react";
 import { useCompanies } from "@/api/hooks/useCompanies";
+import ErrorState from "@/components/ErrorState";
 
 export default function AdminCompanyDetailPage() {
-  const { data, isLoading, isError } = useCompanies();
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useCompanies();
   const [view, setView] = useState<"verified" | "pending">("verified");
 
   const companies = data?.data ?? [];
@@ -31,7 +33,17 @@ export default function AdminCompanyDetailPage() {
     view === "verified" ? verifiedCompanies : pendingCompanies;
 
   if (isLoading) return <div className="p-12">Carregando...</div>;
-  if (isError) return <div className="p-12">Erro ao carregar empresas</div>;
+  if (isError)
+    return (
+      <div className="p-12">
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar as lojas"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
+      </div>
+    );
 
   return (
     <div className="flex flex-col h-screen overflow-hidden p-12">

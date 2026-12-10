@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { ChevronLeft, ChevronRight, Loader2, UsersRound } from "lucide-react";
 import { useApproveCompany, useCompanies } from "@/api/hooks/useCompanies";
+import ErrorState from "@/components/ErrorState";
 
 const PAGE_SIZE = 10;
 
@@ -22,7 +23,8 @@ export default function AdminCompaniesPage() {
     null,
   );
 
-  const { data, isLoading, isError } = useCompanies(page, PAGE_SIZE);
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useCompanies(page, PAGE_SIZE);
   const approveCompanyMutation = useApproveCompany();
 
   const verifiedCount = data?.verifiedCount ?? 0;
@@ -49,13 +51,24 @@ export default function AdminCompaniesPage() {
 
   const handleApproveCompany = (companyId: string) => {
     setApprovingCompanyId(companyId);
+    // Sucesso e erro são comunicados pelo feedback global (ver useCompanies).
     approveCompanyMutation.mutate(companyId, {
       onSettled: () => setApprovingCompanyId(null),
     });
   };
 
   if (isLoading) return <div className="p-12">Carregando...</div>;
-  if (isError) return <div className="p-12">Erro ao carregar empresas</div>;
+  if (isError)
+    return (
+      <div className="p-12">
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar as lojas"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
+      </div>
+    );
 
   return (
     <div className="flex flex-col h-screen overflow-hidden p-12">
