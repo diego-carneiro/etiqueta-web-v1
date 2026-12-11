@@ -88,7 +88,7 @@ export default function AdminEmployeesPage() {
 
   if (isError) {
     return (
-      <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
+      <div className="flex min-h-full flex-col bg-brand-light p-12">
         <ErrorState
           error={error}
           title="Não foi possível carregar os funcionários"
@@ -100,8 +100,8 @@ export default function AdminEmployeesPage() {
   }
 
   return (
-    <div className="flex flex-col h-scree p-8 gap-6 overflow-hidden">
-      <div className="flex justify-between items-start">
+    <div className="flex min-h-full flex-col gap-6 p-8">
+      <div className="flex flex-wrap justify-between items-start gap-4">
         <Card className="bg-white border-none shadow-sm w-46 h-24 flex-shrink-0 flex items-center justify-center">
           <CardContent className="flex items-center justify-center gap-4 p-5">
             <div className="flex items-center justify-center w-10 h-10 bg-brand-light rounded-full">
@@ -116,7 +116,7 @@ export default function AdminEmployeesPage() {
           </CardContent>
         </Card>
 
-        <div className="flex items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <SearchRouteInput<Employee>
             label="Nome"
             placeholder="Digite o nome"

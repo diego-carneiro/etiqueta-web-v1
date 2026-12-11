@@ -97,7 +97,7 @@ export default function CustomerPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen px-6">
+    <div className="flex items-center justify-center min-h-full px-6">
       <div className="w-full max-w-md rounded-2xl bg-white px-8 py-8 shadow-md text-center">
         <h1 className="font-display text-xl font-extrabold uppercase text-brand-black">
           {goToNewLabel ? "Nova etiqueta" : "Buscar placa"}

@@ -249,9 +249,9 @@ export default function PaymentsView({ isAdmin }: PaymentsViewProps) {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
+    <div className="flex min-h-full flex-col bg-brand-light p-12">
       <div className="flex flex-wrap justify-between items-start gap-6 mb-8">
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-6">
           {summaryCards.map((card) => (
             <Card
               key={card.status}

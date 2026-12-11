@@ -91,7 +91,9 @@ export default function Sidebar() {
       ];
 
   return (
-    <aside className="w-64 h-screen bg-brand p-6 flex flex-col">
+    // Altura total do layout; se a janela for baixa demais para o menu, a
+    // própria sidebar rola (sem afetar o conteúdo).
+    <aside className="flex h-full w-64 shrink-0 flex-col overflow-y-auto bg-brand p-6">
       <div className="flex justify-center mb-10 mt-2">
         <BrandLogo className="w-full max-w-48 text-brand-light" />
       </div>

@@ -321,7 +321,7 @@ export default function EmployeesPage() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen p-8">
+    <div className="flex flex-col min-h-full p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
         <div>
           <h1 className="font-display text-2xl font-extrabold uppercase text-brand-black">

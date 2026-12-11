@@ -52,7 +52,7 @@ export default function RouteErrorPage({
 
   if (variant === "inline") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-light p-6">
+      <div className="flex min-h-full items-center justify-center bg-brand-light p-6">
         <div
           role="alert"
           className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl bg-white px-8 py-10 text-center shadow-sm"

@@ -204,7 +204,7 @@ export default function AddLabel() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-brand-light flex items-center justify-center p-4">
+    <div className="min-h-full w-full bg-brand-light flex items-center justify-center p-4">
       <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-lg p-6">
         <Button
           variant="ghost"

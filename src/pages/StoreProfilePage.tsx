@@ -179,7 +179,7 @@ export default function StoreProfilePage() {
 
   if (isLoading || (!form && !isError)) {
     return (
-      <div className="flex items-center justify-center min-h-screen px-6">
+      <div className="flex items-center justify-center min-h-full px-6">
         <p className="text-gray-500 text-lg">Carregando dados da loja...</p>
       </div>
     );
@@ -187,7 +187,7 @@ export default function StoreProfilePage() {
 
   if (isError || !form || !company) {
     return (
-      <div className="flex items-center justify-center min-h-screen px-6">
+      <div className="flex items-center justify-center min-h-full px-6">
         <ErrorState
           error={error}
           title="Não foi possível carregar os dados da loja"
@@ -377,7 +377,7 @@ export default function StoreProfilePage() {
   );
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="min-h-full p-8">
       <div className="max-w-3xl">
         <p className="font-display text-[10px] font-bold uppercase tracking-[0.3em] text-brand">
           Loja Fundadora

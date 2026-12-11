@@ -71,9 +71,9 @@ export default function AdminCompaniesPage() {
     );
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden p-12">
-      <div className="flex justify-between items-start mb-6">
-        <div className="flex gap-4">
+    <div className="flex min-h-full flex-col p-12">
+      <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
+        <div className="flex flex-wrap gap-4">
           <Card
             onClick={() => handleViewChange("verified")}
             className={`cursor-pointer bg-white border-none shadow-sm transition-all hover:shadow-md ${

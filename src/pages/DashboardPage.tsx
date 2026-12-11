@@ -22,7 +22,7 @@ export default function UserDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-brand-light px-6">
+      <div className="flex items-center justify-center min-h-full bg-brand-light px-6">
         <p className="text-gray-500 text-lg">Carregando dados do painel...</p>
       </div>
     );
@@ -30,7 +30,7 @@ export default function UserDashboard() {
 
   if (isError) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-brand-light px-6">
+      <div className="flex items-center justify-center min-h-full bg-brand-light px-6">
         <ErrorState
           error={error}
           title="Não foi possível carregar o painel"
@@ -42,7 +42,7 @@ export default function UserDashboard() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-brand-light p-8">
+    <div className="flex flex-col min-h-full bg-brand-light p-8">
       <header className="mb-8">
         <p className="text-sm text-gray-500">{todayLabel}</p>
         <h1 className="font-display text-2xl font-extrabold uppercase text-brand-black">

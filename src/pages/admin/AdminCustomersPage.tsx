@@ -103,7 +103,7 @@ export default function AdminCustomersPage() {
 
   if (isError) {
     return (
-      <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
+      <div className="flex min-h-full flex-col bg-brand-light p-12">
         <ErrorState
           error={error}
           title="Não foi possível carregar os clientes"
@@ -115,9 +115,9 @@ export default function AdminCustomersPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-brand-light p-8 gap-6 overflow-hidden">
-      <div className="flex justify-between items-start">
-        <div className="flex gap-4">
+    <div className="flex min-h-full flex-col bg-brand-light p-8 gap-6">
+      <div className="flex flex-wrap justify-between items-start gap-4">
+        <div className="flex flex-wrap gap-4">
           <Card
             onClick={() => handleViewChange("approved")}
             className={`cursor-pointer bg-white border-none shadow-sm transition-all hover:shadow-md ${
@@ -157,7 +157,7 @@ export default function AdminCustomersPage() {
           </Card>
         </div>
 
-        <div className="flex items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <SearchRouteInput<Customer>
             label="Buscar cliente"
             placeholder="Digite o nome"

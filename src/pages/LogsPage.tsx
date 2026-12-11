@@ -67,7 +67,7 @@ export default function LogsPage() {
 
   if (isError) {
     return (
-      <div className="p-10 bg-brand-light min-h-screen">
+      <div className="p-10 bg-brand-light min-h-full">
         <ErrorState
           error={error}
           title="Não foi possível carregar o histórico"
@@ -79,7 +79,7 @@ export default function LogsPage() {
   }
 
   return (
-    <div className="p-10 bg-brand-light min-h-screen space-y-8">
+    <div className="p-10 bg-brand-light min-h-full space-y-8">
       <div className="bg-white rounded-xl shadow-sm p-6 flex flex-wrap items-end gap-4 w-fit">
         <div className="flex flex-col">
           <label

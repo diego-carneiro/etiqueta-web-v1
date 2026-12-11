@@ -66,7 +66,7 @@ export default function EmployeeRegister() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-light px-8 flex items-center">
+    <div className="min-h-full bg-brand-light px-8 flex items-center">
       <form
         onSubmit={handleSubmit}
         className="flex flex-col gap-4 w-100 mx-auto"

@@ -81,7 +81,7 @@ export default function AdminLogsPage() {
 
   if (isError) {
     return (
-      <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden">
+      <div className="flex min-h-full flex-col bg-brand-light p-12">
         <ErrorState
           error={error}
           title="Não foi possível carregar os logs"
@@ -93,8 +93,8 @@ export default function AdminLogsPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen p-8">
-      <div className="flex justify-between items-center mb-8">
+    <div className="flex flex-col min-h-full p-8">
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
         <Card className="bg-white border-none shadow-sm w-46 h-24 flex-shrink-0 flex items-center justify-center ">
           <CardContent className="flex items-center justify-center gap-4 p-5">
             <div className="flex items-center justify-center w-10 h-10 bg-brand-light rounded-full">
@@ -109,7 +109,7 @@ export default function AdminLogsPage() {
           </CardContent>
         </Card>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-end gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Nome
@@ -141,7 +141,7 @@ export default function AdminLogsPage() {
           <button
             onClick={handleSearch}
             disabled={isLoading}
-            className="mt-6 bg-brand text-white font-medium px-5 py-2 rounded-lg hover:bg-brand-hover transition"
+            className="bg-brand text-white font-medium px-5 py-2 rounded-lg hover:bg-brand-hover transition"
           >
             {isLoading ? (
               <span className="inline-flex items-center">

@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-brand-light">
+      <div className="flex items-center justify-center min-h-full bg-brand-light">
         <p className="text-gray-500 text-lg">Carregando dados do painel...</p>
       </div>
     );
@@ -61,7 +61,7 @@ export default function AdminDashboardPage() {
 
   if (isError) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-brand-light">
+      <div className="flex items-center justify-center min-h-full bg-brand-light">
         <ErrorState
           error={error}
           title="Não foi possível carregar o painel"
@@ -82,12 +82,12 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-brand-light p-12 overflow-hidden gap-6">
+    <div className="flex min-h-full flex-col bg-brand-light p-12 gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-display text-2xl font-extrabold text-brand">
           Painel administrativo
         </h1>
-        <div className="flex items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3">
           <div>
             <label
               htmlFor="dateFrom"

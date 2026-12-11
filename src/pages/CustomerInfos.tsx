@@ -22,14 +22,14 @@ export default function CustomerInfos() {
 
   if (!vehicle) {
     return (
-      <div className="flex items-center justify-center h-screen bg-brand-light">
+      <div className="flex items-center justify-center min-h-full bg-brand-light">
         <p className="text-gray-600">Nenhum dado encontrado.</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full p-6">
+    <div className="min-h-full w-full p-6">
       <div className="mb-4 flex justify-end">
         <Button
           variant="ghost"
