@@ -5,6 +5,8 @@ import { RouterProvider } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./api/queryClient";
 import FeedbackHost from "./components/FeedbackHost";
+import MockBadge from "./mock/MockBadge";
+import { MOCK_ENABLED } from "./mock";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
@@ -14,11 +16,14 @@ import "@fontsource/oxanium/700.css";
 import "@fontsource/oxanium/800.css";
 import "./index.css";
 
+if (MOCK_ENABLED) document.title = `[MOCK TEST] ${document.title}`;
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={Router} />
       <FeedbackHost />
+      {MOCK_ENABLED && <MockBadge />}
     </QueryClientProvider>
   </StrictMode>
 );

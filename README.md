@@ -1,3 +1,31 @@
+# Etiqueta Digital — versão MOCK TEST (branch `mock-test`)
+
+Esta branch roda **100% offline, com dados fictícios**: nenhuma requisição sai
+do navegador. Serve para a equipe navegar por todas as telas (loja e admin)
+sem depender do backend. Um selo amarelo **MOCK TEST** no topo da tela indica
+essa versão; clique nele para ver os acessos e restaurar os dados.
+
+**Como entrar**
+
+- Loja: qualquer e-mail e senha (ex.: `loja@exemplo.com.br`, loja "Auto Center Fundador").
+- Cadastro em análise: `pendente@exemplo.com.br` (mostra a tela de aguardando aprovação).
+- Admin: `/admin/sign-in` com qualquer e-mail e senha.
+- Buscar placa: placas com histórico aparecem no selo; qualquer outra placa
+  válida cria um carro fictício; `ZZZ9Z99` simula "carro não encontrado".
+- Recuperação de senha: qualquer código de 6 caracteres.
+
+**Como funciona**
+
+- `src/mock/` — adapter do axios (`adapter.ts`), rotas simuladas
+  (`handlers.ts`), gerador de dados (`seed.ts`), persistência (`db.ts`) e o selo
+  (`MockBadge.tsx`).
+- As alterações feitas nas telas ficam salvas no `localStorage` do navegador.
+  O banco é recriado em "Restaurar dados" ou após 3 dias (para as datas
+  continuarem atuais).
+- Para apontar de novo para a API real, faça o build com `VITE_MOCK_API=false`.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

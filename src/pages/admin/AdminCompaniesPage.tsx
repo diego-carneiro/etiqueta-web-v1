@@ -45,8 +45,9 @@ export default function AdminCompaniesPage() {
     setPage(1);
   };
 
-  const handleCompanyClick = (companyId: string | number) => {
-    navigate(`/company-detail/${companyId}`);
+  // Não há tela de detalhe por loja: abre a visão geral das lojas.
+  const handleCompanyClick = () => {
+    navigate("/admin/app/company-details");
   };
 
   const handleApproveCompany = (companyId: string) => {
@@ -129,7 +130,7 @@ export default function AdminCompaniesPage() {
               {filteredCompanies.map((company) => (
                 <TableRow
                   key={company.id}
-                  onClick={() => handleCompanyClick(company.id)}
+                  onClick={handleCompanyClick}
                   className="cursor-pointer border-0 hover:bg-brand-light/60 transition-colors"
                 >
                   <TableCell>

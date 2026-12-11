@@ -2,6 +2,8 @@ import axios from "axios";
 import { authStorage } from "./authStorage";
 import { markSessionExpired } from "./errors";
 import { handleSessionExpired } from "./session";
+import { MOCK_ENABLED } from "@/mock";
+import { mockAdapter } from "@/mock/adapter";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -20,6 +22,8 @@ const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  // MOCK TEST: todas as respostas vêm dos dados fictícios (src/mock).
+  ...(MOCK_ENABLED ? { adapter: mockAdapter } : {}),
 });
 
 api.interceptors.request.use((config) => {
