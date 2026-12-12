@@ -112,6 +112,47 @@ function seedOfflineStore(company: MockCompany) {
   if (!localStorage.getItem(responsibleKey)) {
     localStorage.setItem(responsibleKey, JSON.stringify(company.responsible));
   }
+
+  // Buscas recentes de hoje: carros com etiqueta salva hoje + alguns sem etiqueta.
+  const recentKey = `offline:${company.id}:recentSearches`;
+  if (!localStorage.getItem(recentKey)) {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const vehicles = allVehicles();
+    const carName = (id: string) => {
+      const v = vehicles.find((x) => x.id === id);
+      return v ? `${v.brand} ${v.model} ${v.year}` : "";
+    };
+    const saved = companyLabels(company.id)
+      .filter((l) => new Date(l.createdAt).getTime() >= startOfDay.getTime())
+      .map((l) => ({
+        plate: l.vehicleLicensePlate,
+        vehicleId: l.vehicleId,
+        car: carName(l.vehicleId),
+        searchedAt: new Date(new Date(l.createdAt).getTime() - 8 * 60 * 1000).toISOString(),
+        labelSaved: true,
+      }))
+      .filter((r) => new Date(r.searchedAt).getTime() >= startOfDay.getTime());
+    const savedIds = new Set(saved.map((r) => r.vehicleId));
+    const minutesToday = Math.floor((Date.now() - startOfDay.getTime()) / 60000);
+    const pending = vehicles
+      .filter((v) => !savedIds.has(v.id))
+      .slice(3, 5)
+      .map((v, i) => ({
+        plate: v.licensePlate,
+        vehicleId: v.id,
+        car: `${v.brand} ${v.model} ${v.year}`,
+        searchedAt: new Date(
+          startOfDay.getTime() + Math.floor(minutesToday * (i === 0 ? 0.9 : 0.4)) * 60000,
+        ).toISOString(),
+        labelSaved: false,
+      }))
+      .filter(() => minutesToday > 30);
+    const all = [...saved, ...pending]
+      .sort((a, b) => b.searchedAt.localeCompare(a.searchedAt))
+      .slice(0, 10);
+    localStorage.setItem(recentKey, JSON.stringify(all));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +368,7 @@ const registerCompany: Handler = (req) => {
     isActive: true,
     approvalStatus: 0,
     createdAt: new Date().toISOString(),
-    responsible: body.tradeName ?? "Responsável",
+    responsible: body.responsibleName ?? body.tradeName ?? "Responsável",
     socialMedia: body.socialMedia ?? null,
     websiteUrl: body.websiteUrl ?? null,
     address: { id: random.uuid(), ...(body.address as object) } as MockCompany["address"],
@@ -593,6 +634,7 @@ function buildItems(labelId: string, createdAt: string, mileage: number, items: 
       viscosity: item.viscosity ?? null,
       packageType: item.type ?? null,
       nextChangeInKm: Number(item.nextChangeInKm),
+      nextChangeDate: item.nextChangeDate ?? null,
     }),
   );
 }
@@ -613,7 +655,11 @@ const createLabel: Handler = (req) => {
   if (!vehicle) return fail(404, "Veículo não encontrado");
 
   const company = findCompany(scopeCompanyId(req) ?? MAIN_COMPANY_ID) ?? db.companies[0];
+  const requestedEmployee = body.employeeId
+    ? db.employees.find((e) => e.id === body.employeeId && e.companyId === company.id)
+    : undefined;
   const employee =
+    requestedEmployee ??
     db.employees.find((e) => e.companyId === company.id && e.isActive && e.roleName === "Gerente") ??
     db.employees.find((e) => e.companyId === company.id && e.isActive);
   const mileage = Number(body.mileage ?? vehicle.currentMileage);

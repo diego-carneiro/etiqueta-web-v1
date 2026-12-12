@@ -1,167 +1,262 @@
-import React, { useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Search } from "lucide-react";
-import { getVehicleByPlate } from "@/api/services/carsService";
-import { getCustomerById } from "@/api/services/customerService";
-import { feedback } from "@/lib/feedback";
-import { buildNewLabelState } from "@/lib/vehicleNav";
+import { useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { recentSearches } from "@/lib/localStore";
+import { carPath, cleanPlate, usePlateSearch } from "@/lib/usePlateSearch";
+import { formatTime } from "@/lib/labelInsights";
+import {
+  C,
+  ListMessage,
+  PageTitle,
+  PILL,
+  Pill,
+  PlateTag,
+  SectionTitle,
+  cardStyle,
+  oxanium,
+} from "@/components/webloja/ui";
 
-const PLATE_OLD = /^[A-Z]{3}[0-9]{4}$/;
-const PLATE_MERCOSUL = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
-
-/** Tela "Buscar placa": só a placa Mercosul e o botão Buscar. */
+/**
+ * Buscar placa (Correções V1): placa Mercosul + "Buscas recentes" do dia
+ * (até 10, compartilhadas pela loja). Tocar numa busca reabre o carro.
+ */
 export default function CustomerPage() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  // Vindo do item "Nova etiqueta" do menu: após a busca, abre a Nova etiqueta.
-  const [searchParams] = useSearchParams();
-  const goToNewLabel = searchParams.get("next") === "nova-etiqueta";
+  const [plate, setPlate] = useState("");
+  const [error, setError] = useState("");
+  const { search, isSearching } = usePlateSearch();
+  const recent = recentSearches.list();
 
-  const [licensePlate, setLicensePlate] = useState("");
-  const [validationError, setValidationError] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-
-  const handleSearch = async () => {
-    const plate = licensePlate.trim();
-
-    if (!plate) {
-      setValidationError("Digite a placa do carro.");
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const message = await search(plate);
+    if (message) {
+      setError(message);
       inputRef.current?.focus();
-      return;
     }
-
-    if (!PLATE_OLD.test(plate) && !PLATE_MERCOSUL.test(plate)) {
-      setValidationError(
-        "Placa incompleta ou inválida. Use 3 letras e 4 caracteres, como ABC1D23.",
-      );
-      inputRef.current?.focus();
-      return;
-    }
-
-    setValidationError("");
-    setIsSearching(true);
-
-    const notFoundMessage = `Nenhum carro encontrado com a placa ${plate}. Confira a placa e tente novamente.`;
-
-    try {
-      const vehicle = await queryClient.fetchQuery({
-        queryKey: ["vehicleByPlate", plate],
-        queryFn: () => getVehicleByPlate(plate),
-      });
-
-      if (!vehicle) {
-        feedback.error({
-          title: "Carro não encontrado",
-          message: notFoundMessage,
-        });
-        return;
-      }
-
-      // O nome do dono é complementar: se falhar, a tela do carro abre mesmo assim.
-      let owner = "Não disponível";
-      if (vehicle.customerId) {
-        try {
-          const customer = await queryClient.fetchQuery({
-            queryKey: ["customer", vehicle.customerId],
-            queryFn: () => getCustomerById(vehicle.customerId as string),
-          });
-          owner = customer?.name ?? owner;
-        } catch {
-          // mantém "Não disponível"
-        }
-      }
-
-      if (goToNewLabel) {
-        navigate("/app/add-label", { state: buildNewLabelState(vehicle) });
-      } else {
-        navigate("/app/customer-infos", { state: { vehicle, owner } });
-      }
-    } catch (error) {
-      feedback.error({
-        error,
-        title: "Não foi possível buscar o carro",
-        byStatus: {
-          404: { title: "Carro não encontrado", message: notFoundMessage },
-        },
-        onRetry: handleSearch,
-      });
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") handleSearch();
   };
 
   return (
-    <div className="flex items-center justify-center min-h-full px-6">
-      <div className="w-full max-w-md rounded-2xl bg-white px-8 py-8 shadow-md text-center">
-        <h1 className="font-display text-xl font-extrabold uppercase text-brand-black">
-          {goToNewLabel ? "Nova etiqueta" : "Buscar placa"}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {goToNewLabel
-            ? "Digite a placa do carro para criar a etiqueta."
-            : "Digite a placa do carro para ver os dados e as etiquetas."}
+    <div className="wl-page">
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <PageTitle>Buscar placa</PageTitle>
+        <p style={{ margin: 0, fontSize: 16, color: C.suave }}>
+          Digite a placa do carro para ver os dados, os itens vencidos e as
+          etiquetas.
         </p>
+      </div>
 
-        {/* Placa no padrão Mercosul */}
-        <div
-          className={`mx-auto mt-6 w-full max-w-xs overflow-hidden rounded-lg border-2 bg-white ${
-            validationError ? "border-red-500" : "border-brand-black"
-          }`}
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        style={{
+          ...cardStyle,
+          borderRadius: 20,
+          padding: "24px 28px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "12px 24px",
+        }}
+      >
+        <label
+          htmlFor="busca-placa"
+          className="placa-merc"
+          style={{
+            flex: "0 1 380px",
+            minWidth: 260,
+            order: 1,
+            background: "#FFFFFF",
+            borderRadius: 16,
+            border: `4px solid ${error ? "#D62828" : C.preto}`,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            cursor: "text",
+          }}
         >
-          <div className="bg-brand py-0.5 text-[10px] font-bold uppercase tracking-[0.4em] text-white">
-            Brasil
-          </div>
+          <span
+            style={{
+              background: C.azul,
+              color: "#FFFFFF",
+              fontFamily: oxanium,
+              fontWeight: 700,
+              fontSize: 13,
+              letterSpacing: ".5em",
+              textAlign: "center",
+              padding: "5px 0 4px",
+              borderBottom: `3px solid ${C.preto}`,
+            }}
+          >
+            BRASIL
+          </span>
+          <span className="cad-oculto">Placa do carro</span>
           <input
             ref={inputRef}
-            type="text"
-            aria-label="Placa do carro"
-            aria-invalid={!!validationError}
+            id="busca-placa"
+            name="placa"
+            value={plate}
             placeholder="ABC1D23"
-            maxLength={7}
+            maxLength={8}
             autoComplete="off"
-            value={licensePlate}
+            autoCapitalize="characters"
+            spellCheck={false}
+            aria-invalid={!!error}
+            aria-describedby="busca-msg busca-dica"
             onChange={(e) => {
-              setLicensePlate(
-                e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
-              );
-              if (validationError) setValidationError("");
+              setPlate(cleanPlate(e.target.value));
+              if (error) setError("");
             }}
-            onKeyDown={handleKeyDown}
-            className="w-full bg-transparent py-3 text-center font-display text-3xl font-extrabold tracking-[0.2em] text-brand-black placeholder:text-gray-300 outline-none"
+            style={{
+              border: 0,
+              fontFamily: oxanium,
+              fontWeight: 800,
+              fontSize: 48,
+              letterSpacing: ".14em",
+              textTransform: "uppercase",
+              textAlign: "center",
+              color: C.preto,
+              padding: "10px 12px 14px",
+              minWidth: 0,
+              width: "100%",
+              background: "transparent",
+            }}
           />
-        </div>
-
-        <p className="mt-3 text-xs text-gray-500">
+        </label>
+        <span
+          id="busca-dica"
+          style={{ order: 4, flexBasis: "100%", fontSize: 14, color: C.suave }}
+        >
           Placa Mercosul (ABC1D23) ou antiga (ABC1234).
-        </p>
-
-        <div className="min-h-6 mt-2" aria-live="polite">
-          {validationError && (
-            <p className="text-sm font-semibold text-red-600">
-              ! {validationError}
-            </p>
-          )}
-        </div>
-
+        </span>
+        {error && (
+          <span
+            id="busca-msg"
+            role="alert"
+            className="cad-msg"
+            style={{ order: 3, flexBasis: "100%", fontSize: 15 }}
+          >
+            {error}
+          </span>
+        )}
         <button
-          onClick={handleSearch}
+          type="submit"
+          className="busca-btn"
           disabled={isSearching}
-          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            order: 2,
+            padding: "0 44px",
+            minHeight: 64,
+            border: 0,
+            borderRadius: 999,
+            background: C.azul,
+            color: "#FFFFFF",
+            fontFamily: oxanium,
+            fontWeight: 700,
+            fontSize: 19,
+            letterSpacing: ".03em",
+            cursor: "pointer",
+          }}
         >
           {isSearching ? (
-            <Loader2 size={18} className="animate-spin" />
+            <Loader2 size={22} className="animate-spin" />
           ) : (
-            <Search size={18} />
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
           )}
           {isSearching ? "Buscando..." : "Buscar"}
         </button>
-      </div>
+      </form>
+
+      <section
+        aria-labelledby="rec-tit"
+        style={{
+          ...cardStyle,
+          borderRadius: 20,
+          padding: "20px 22px 10px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 6,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
+          <SectionTitle id="rec-tit">Buscas recentes</SectionTitle>
+          <span style={{ fontSize: 13, color: C.suave }}>
+            Hoje · últimas 10
+          </span>
+        </div>
+        {recent.length === 0 && (
+          <ListMessage>Nenhuma placa buscada hoje.</ListMessage>
+        )}
+        {recent.map((r) => (
+          <Link
+            key={r.plate}
+            to={carPath(r.plate)}
+            className="rec-row"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "auto minmax(0, 1fr) auto",
+              alignItems: "center",
+              gap: 14,
+              padding: "12px 8px",
+              borderTop: `1px solid ${C.linhaFina}`,
+              color: C.preto,
+              textDecoration: "none",
+              borderRadius: 10,
+            }}
+          >
+            <PlateTag plate={r.plate} />
+            <span
+              style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
+            >
+              <span style={{ fontWeight: 700, fontSize: 15 }}>
+                {r.car || "Carro"}
+              </span>
+              <span style={{ fontSize: 13, color: C.suave }}>
+                Buscada às {formatTime(r.searchedAt)}
+              </span>
+            </span>
+            {r.labelSaved ? (
+              <Pill {...PILL.ok}>Etiqueta salva</Pill>
+            ) : (
+              <Pill {...PILL.alerta}>Sem etiqueta</Pill>
+            )}
+          </Link>
+        ))}
+        <span
+          style={{
+            fontSize: 13,
+            color: C.suave,
+            padding: "8px 8px 4px",
+            borderTop: `1px solid ${C.linhaFina}`,
+          }}
+        >
+          Chegou outro carro no meio do serviço? Toque na placa para voltar a
+          ele.
+        </span>
+      </section>
     </div>
   );
 }

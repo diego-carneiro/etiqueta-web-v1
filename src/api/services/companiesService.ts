@@ -107,6 +107,8 @@ export type CompanyDetails = {
   phoneNumbers: CompanyPhone[] | null;
   companyProvidedServices: CompanyProvidedService[] | null;
   openingHours: CompanyOpeningHour[] | null;
+  /** Data de adesão (cadastro) da loja. */
+  createdAt?: string | null;
 };
 
 /**

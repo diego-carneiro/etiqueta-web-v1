@@ -41,7 +41,7 @@ export type MockDb = {
   payments: Payment[];
 };
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 /** Loja principal: qualquer e-mail não cadastrado entra nela. */
 export const MAIN_COMPANY_ID = "c0a80001-0000-4000-8000-000000000001";
@@ -109,6 +109,9 @@ const CARS: { brand: string; models: string[] }[] = [
   { brand: "Nissan", models: ["Kicks", "Versa", "Frontier"] },
   { brand: "Ford", models: ["Ka", "EcoSport", "Ranger", "Territory"] },
 ];
+
+const FUELS = ["Flex", "Flex", "Flex", "Gasolina", "Diesel", "Híbrido"];
+const COLORS = ["Prata", "Branco", "Preto", "Cinza", "Vermelho", "Azul"];
 
 const STORES: {
   tradeName: string;
@@ -296,6 +299,8 @@ export function buildItem(
     viscosity?: string | null;
     packageType?: string | null;
     nextChangeInKm?: number;
+    /** Data escolhida na Nova etiqueta ("ou em 6/12 meses"). */
+    nextChangeDate?: string | null;
   },
 ): ItemApplied {
   const service = findMaintenanceService(params.serviceId);
@@ -306,7 +311,8 @@ export function buildItem(
   const compositionId =
     COMPOSITIONS.find((c) => c.name === composition)?.id ?? 1;
   const interval = serviceInterval(params.serviceId, composition);
-  const nextChangeDate = addMonths(params.createdAt, interval.months);
+  const nextChangeDate =
+    params.nextChangeDate ?? addMonths(params.createdAt, interval.months);
 
   return {
     id: random.uuid(),
@@ -362,6 +368,8 @@ export function buildCustomerWithVehicle(
         brand: car.brand,
         model: random.pick(car.models),
         year: random.int(2012, 2025),
+        fuel: random.pick(FUELS),
+        color: random.pick(COLORS),
         currentMileage: mileage,
         approvalStatus: 1,
         approvalStatusDescription: "Aprovado",
@@ -500,6 +508,8 @@ export function generateDb(now = Date.now()): MockDb {
         brand: car.brand,
         model: random.pick(car.models),
         year: random.int(2010, 2025),
+        fuel: random.pick(FUELS),
+        color: random.pick(COLORS),
         currentMileage: random.int(10, 150) * 1000,
         isMain: false,
       };
@@ -589,18 +599,23 @@ export function generateDb(now = Date.now()): MockDb {
 
   labels.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  // ---------------- Cobranças ----------------
+  // ---------------- Faturas (cobranças) ----------------
+  // A UnionX fecha o mês e envia a fatura: uma por mês fechado desde a adesão,
+  // com vencimento no dia 20 do mês seguinte.
   const payments: Payment[] = [];
   const current = new Date(now);
   approvedCompanies.forEach((company, companyIndex) => {
     const amount = companyIndex === 0 ? 199.9 : random.pick([199.9, 249.9, 299.9]);
-    for (let back = 5; back >= 0; back -= 1) {
+    const joined = new Date(company.createdAt);
+    for (let back = 6; back >= 1; back -= 1) {
       const reference = new Date(current.getFullYear(), current.getMonth() - back, 1, 9);
-      const due = new Date(reference.getFullYear(), reference.getMonth(), 10, 12);
+      const monthEnd = new Date(reference.getFullYear(), reference.getMonth() + 1, 0, 23, 59);
+      if (monthEnd.getTime() < joined.getTime()) continue;
+      const due = new Date(reference.getFullYear(), reference.getMonth() + 1, 20, 12);
       let status = 2;
-      if (back === 0) status = due.getTime() < now ? 3 : 1;
-      else if (back === 1 && companyIndex % 4 === 1) status = 3;
-      else if (back === 1 && companyIndex % 5 === 2) status = 1;
+      if (due.getTime() > now) status = 1;
+      else if (back === 2 && companyIndex % 4 === 1) status = 3;
+      else if (back === 2 && companyIndex % 5 === 2) status = 3;
 
       const paidAt = new Date(due.getTime() - random.int(0, 6) * DAY);
       payments.push({
@@ -608,6 +623,7 @@ export function generateDb(now = Date.now()): MockDb {
         companyId: company.id,
         companyName: company.tradeName,
         paymentDate: (status === 2 ? paidAt : due).toISOString(),
+        dueDate: due.toISOString(),
         paymentMethod: random.pick([1, 1, 2, 3, 5]),
         status,
         amount,

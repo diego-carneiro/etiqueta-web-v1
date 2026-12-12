@@ -42,11 +42,18 @@ export interface LabelItemInput {
   viscosity?: string;
   type?: string;
   nextChangeInKm: number;
+  /**
+   * Data da próxima troca escolhida na Nova etiqueta ("ou em 6/12 meses").
+   * Ainda sem campo na API real (lá o backend calcula a data).
+   */
+  nextChangeDate?: string;
 }
 
 export interface AddLabelItemsParams {
   vehicleId: string;
   mileage: number;
+  /** "Quem fez o serviço": funcionário ativo da loja. */
+  employeeId?: string;
   itemsApplied: LabelItemInput[];
 }
 

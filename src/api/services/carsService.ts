@@ -1,4 +1,5 @@
 import api from "../axios";
+import type { LabelsRecord } from "./labelsService";
 
 export type VehicleParams = {
   licensePlate: string;
@@ -16,9 +17,16 @@ export type Vehicle = {
   brand: string;
   model: string;
   year: number;
+  /** Combustível e cor: ainda sem campo na API (só no MOCK TEST). */
+  fuel?: string | null;
+  color?: string | null;
   currentMileage: number;
   isMain: boolean;
   createdAt: string;
+  approvalStatus?: number;
+  approvalStatusDescription?: string;
+  /** Etiquetas do carro (mais recente primeiro). */
+  labels?: LabelsRecord[];
 };
 
 export const createVehicle = async (params: VehicleParams) => {

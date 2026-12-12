@@ -1,17 +1,11 @@
 import { useState } from "react";
 import {
-  Home,
-  Users,
-  Settings,
-  LogOut,
-  FileText,
-  Search,
-  ChevronRight,
-  Tag,
-  Building2,
-  Wallet,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
+  Building2,
+  FileText,
+  Wallet,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,10 +14,64 @@ import { authStorage } from "@/api/authStorage";
 import { useMyCompany } from "@/api/hooks/useCompanies";
 import { loggedUser, storeResponsible } from "@/lib/localStore";
 
+/** Ícones do menu (traços do protótipo aprovado). */
+const ICONS = {
+  painel: "M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5",
+  buscar: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5",
+  historico: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  funcionarios:
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  faturas: "M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4",
+};
+
+function MenuIcon({ d }: { d: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+type MenuItem = {
+  label: string;
+  icon: string;
+  path: string;
+  /** Outras rotas em que o item fica marcado. */
+  alsoActive?: string[];
+};
+
+const itemStyle = (active: boolean) => ({
+  display: "flex",
+  alignItems: "center",
+  gap: 12,
+  minHeight: 44,
+  padding: "0 12px",
+  borderRadius: 12,
+  fontWeight: active ? 700 : 600,
+  fontSize: 15,
+});
+
+/**
+ * Menu lateral (Correções V1): fundo preto #00020E, item ativo verde #5EC667
+ * com texto preto. Loja: Painel, Buscar placa, Histórico, Funcionários, Faturas.
+ */
 export default function Sidebar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [isAdminDropdownOpen, setIsAdminDropdownOpen] = useState(false);
+  const [isAdminDropdownOpen, setIsAdminDropdownOpen] = useState(
+    location.pathname.includes("/companies") ||
+      location.pathname.includes("/finances"),
+  );
 
   const isAdmin = location.pathname.startsWith("/admin");
   const basePath = isAdmin ? "/admin/app" : "/app";
@@ -34,6 +82,7 @@ export default function Sidebar() {
   const storeProfilePath = "/app/store-profile";
   // Nome de quem está logado: responsável da loja (Perfil) ou o usuário do login.
   const loggedName = storeResponsible.get() || loggedUser.get() || storeName;
+  const firstName = loggedName.trim().split(/\s+/)[0];
 
   const handleLogout = () => {
     authStorage.clear();
@@ -42,171 +91,227 @@ export default function Sidebar() {
     navigate(isAdmin ? "/admin/sign-in" : "/sign-in");
   };
 
-  const baseMenuItems = [
-    { label: "Painel", icon: Home, path: `${basePath}/dashboard` },
-    isAdmin
-      ? { label: "Clientes", icon: FileText, path: `${basePath}/customer` }
-      : { label: "Buscar placa", icon: Search, path: `${basePath}/customer` },
-    ...(isAdmin
-      ? []
-      : [
-          {
-            label: "Nova etiqueta",
-            icon: Tag,
-            path: `${basePath}/customer?next=nova-etiqueta`,
-          },
-        ]),
-    // Loja: mesma ordem do documento (Histórico antes de Funcionários).
-    ...(isAdmin
-      ? [
-          { label: "Funcionários", icon: Users, path: `${basePath}/employees` },
-          { label: "Histórico", icon: Settings, path: `${basePath}/logs` },
-        ]
-      : [
-          { label: "Histórico", icon: Settings, path: `${basePath}/logs` },
-          { label: "Funcionários", icon: Users, path: `${basePath}/employees` },
-        ]),
-  ];
-
-  const adminExtraItems = [
-    {
-      label: "Administrativo",
-      icon: Wallet,
-      subItems: [
+  const items: MenuItem[] = isAdmin
+    ? [
+        { label: "Painel", icon: ICONS.painel, path: `${basePath}/dashboard` },
+        { label: "Clientes", icon: ICONS.buscar, path: `${basePath}/customer` },
         {
-          label: "Lojas",
-          icon: Building2,
-          path: `${basePath}/companies`,
+          label: "Funcionários",
+          icon: ICONS.funcionarios,
+          path: `${basePath}/employees`,
         },
-        { label: "Financeiro", icon: Wallet, path: `${basePath}/finances` },
-      ],
-    },
+        { label: "Histórico", icon: ICONS.historico, path: `${basePath}/logs` },
+      ]
+    : [
+        { label: "Painel", icon: ICONS.painel, path: `${basePath}/dashboard` },
+        {
+          label: "Buscar placa",
+          icon: ICONS.buscar,
+          path: `${basePath}/customer`,
+          alsoActive: [`${basePath}/customer-infos`, `${basePath}/add-label`],
+        },
+        { label: "Histórico", icon: ICONS.historico, path: `${basePath}/logs` },
+        {
+          label: "Funcionários",
+          icon: ICONS.funcionarios,
+          path: `${basePath}/employees`,
+        },
+        { label: "Faturas", icon: ICONS.faturas, path: `${basePath}/payments` },
+      ];
+
+  const adminSubItems = [
+    { label: "Lojas", icon: Building2, path: `${basePath}/companies` },
+    { label: "Financeiro", icon: Wallet, path: `${basePath}/finances` },
   ];
 
-  const reorderedMenu = isAdmin
-    ? [baseMenuItems[0], ...adminExtraItems, ...baseMenuItems.slice(1)]
-    : [
-        ...baseMenuItems,
-        { label: "Pagamentos", icon: Wallet, path: `${basePath}/payments` },
-      ];
+  const isActive = (item: MenuItem) =>
+    location.pathname === item.path ||
+    (item.alsoActive ?? []).includes(location.pathname);
+
+  const renderItem = (item: MenuItem) => {
+    const active = isActive(item);
+    return (
+      <Link
+        key={item.path}
+        to={item.path}
+        aria-current={active ? "page" : undefined}
+        style={itemStyle(active)}
+      >
+        <MenuIcon d={item.icon} />
+        {item.label}
+      </Link>
+    );
+  };
+
+  const profileActive = location.pathname === storeProfilePath;
 
   return (
     // Altura total do layout; se a janela for baixa demais para o menu, a
     // própria sidebar rola (sem afetar o conteúdo).
-    <aside className="flex h-full w-64 shrink-0 flex-col overflow-y-auto bg-brand p-6">
-      <div className="flex justify-center mb-10 mt-2">
-        <BrandLogo className="w-full max-w-48 text-brand-light" />
-      </div>
+    <aside
+      className="wl-menu flex h-full w-[232px] shrink-0 flex-col overflow-y-auto"
+      style={{
+        background: "#00020E",
+        color: "#E5F4FF",
+        gap: 32,
+        padding: "28px 18px 24px",
+      }}
+    >
+      <Link
+        to={`${basePath}/dashboard`}
+        aria-label="Etiqueta Digital, painel"
+        style={{ display: "block", padding: "4px 10px" }}
+      >
+        <BrandLogo className="h-[30px] w-auto text-brand-light" />
+      </Link>
 
-      <h2 className="font-display text-xs text-brand-light/80 font-bold mb-4 uppercase tracking-[0.3em]">
-        Menu
-      </h2>
+      <nav
+        className="wl-nav"
+        aria-label="Menu"
+        style={{ display: "flex", flexDirection: "column", gap: 4 }}
+      >
+        <span
+          style={{
+            fontFamily: "Oxanium, sans-serif",
+            fontWeight: 700,
+            fontSize: 11,
+            letterSpacing: ".3em",
+            color: "rgba(229,244,255,.6)",
+            padding: "0 12px 8px",
+          }}
+        >
+          MENU
+        </span>
 
-      <nav className="flex flex-col gap-2">
-        {reorderedMenu.map((item) => {
-          if ("subItems" in item) {
-            return (
-              <div key={item.label}>
-                <button
-                  onClick={() => setIsAdminDropdownOpen(!isAdminDropdownOpen)}
-                  className="flex items-center justify-between w-full px-4 py-2 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors duration-150"
-                >
-                  <div className="flex items-center gap-3">
-                    <item.icon size={18} className="text-white" />
-                    <span className="font-semibold text-white">
-                      {item.label}
-                    </span>
-                  </div>
-                  {isAdminDropdownOpen ? (
-                    <ChevronUp size={16} className="text-white" />
-                  ) : (
-                    <ChevronDown size={16} className="text-white" />
-                  )}
-                </button>
-
-                {isAdminDropdownOpen && (
-                  <div className="ml-9 mt-2 flex flex-col gap-2">
-                    {item.subItems.map((sub) => (
-                      <Link
-                        key={sub.path}
-                        to={sub.path}
-                        className={`flex items-center gap-3 px-2 py-1.5 rounded-md text-sm transition-colors duration-150 ${
-                          location.pathname === sub.path
-                            ? "bg-white/15 text-white font-semibold"
-                            : "text-white/80 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        <sub.icon size={16} />
-                        {sub.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          const isNewLabelItem = item.path.includes("next=nova-etiqueta");
-          const isActive = isNewLabelItem
-            ? location.pathname === `${basePath}/add-label` ||
-              (location.pathname === `${basePath}/customer` &&
-                location.search.includes("next=nova-etiqueta"))
-            : location.pathname === item.path &&
-              !location.search.includes("next=nova-etiqueta");
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`relative flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors duration-150 ${
-                isActive
-                  ? "bg-white/15 text-white font-semibold"
-                  : "text-white/70 hover:text-white hover:bg-white/10"
-              }`}
+        {isAdmin ? (
+          <>
+            {renderItem(items[0])}
+            <button
+              type="button"
+              onClick={() => setIsAdminDropdownOpen(!isAdminDropdownOpen)}
+              aria-expanded={isAdminDropdownOpen}
+              style={{
+                ...itemStyle(false),
+                justifyContent: "space-between",
+                background: "transparent",
+                border: 0,
+                color: "rgba(229,244,255,.78)",
+                cursor: "pointer",
+                font: "inherit",
+                fontWeight: 600,
+              }}
             >
-              {isActive && (
-                <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-green" />
+              <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <FileText size={20} />
+                Administrativo
+              </span>
+              {isAdminDropdownOpen ? (
+                <ChevronUp size={16} />
+              ) : (
+                <ChevronDown size={16} />
               )}
-              <item.icon
-                size={18}
-                className={isActive ? "text-white" : "text-white/80"}
-              />
-              {item.label}
-            </Link>
-          );
-        })}
+            </button>
+            {isAdminDropdownOpen && (
+              <div className="ml-6 flex flex-col gap-1">
+                {adminSubItems.map((sub) => {
+                  const active = location.pathname === sub.path;
+                  return (
+                    <Link
+                      key={sub.path}
+                      to={sub.path}
+                      aria-current={active ? "page" : undefined}
+                      style={{ ...itemStyle(active), minHeight: 40 }}
+                    >
+                      <sub.icon size={18} />
+                      {sub.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+            {items.slice(1).map(renderItem)}
+          </>
+        ) : (
+          items.map(renderItem)
+        )}
       </nav>
 
-      {!isAdmin && (
-        <Link
-          to={storeProfilePath}
-          className={`mt-auto mb-3 flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition-colors duration-150 ${
-            location.pathname === storeProfilePath
-              ? "border-brand-green bg-white/15"
-              : "border-white/20 hover:bg-white/10"
-          }`}
-        >
-          <div className="min-w-0">
-            <p className="font-display text-[10px] font-bold uppercase tracking-[0.3em] text-brand-green">
-              Loja Fundadora
-            </p>
-            <p className="mt-1 truncate text-sm font-semibold text-white">
-              {storeName}
-            </p>
-            <p className="mt-0.5 text-xs text-white/70">
-              Logado como {loggedName} (gerente)
-            </p>
-          </div>
-          <ChevronRight size={16} className="shrink-0 text-white/80" />
-        </Link>
-      )}
-
-      <button
-        onClick={handleLogout}
-        className={`${isAdmin ? "mt-auto " : ""}flex items-center gap-3 px-4 py-2 rounded-lg text-sm text-white/70 hover:text-white hover:bg-white/10 transition-colors duration-150`}
+      <div
+        style={{
+          marginTop: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 12,
+        }}
       >
-        <LogOut size={18} className="text-white/80" />
-        Sair
-      </button>
+        {!isAdmin && (
+          <Link
+            to={storeProfilePath}
+            className="menu-loja"
+            aria-current={profileActive ? "page" : undefined}
+            aria-label={`Perfil da loja: ${storeName}`}
+            style={{
+              border: `1px solid ${profileActive ? "#5EC667" : "rgba(229,244,255,.18)"}`,
+              borderRadius: 16,
+              padding: 14,
+              display: "flex",
+              flexDirection: "column",
+              gap: 6,
+              textDecoration: "none",
+              color: "#E5F4FF",
+              background: profileActive
+                ? "rgba(229,244,255,.08)"
+                : "transparent",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Oxanium, sans-serif",
+                fontWeight: 700,
+                fontSize: 11,
+                letterSpacing: ".24em",
+                color: "#5EC667",
+              }}
+            >
+              LOJA FUNDADORA
+            </span>
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                fontWeight: 700,
+                fontSize: 15,
+                minWidth: 0,
+              }}
+            >
+              <span className="truncate">{storeName}</span>
+              <ChevronRight size={16} className="shrink-0" />
+            </span>
+            <span style={{ fontSize: 13, color: "rgba(229,244,255,.75)" }}>
+              Logado como {firstName} (gerente)
+            </span>
+          </Link>
+        )}
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          style={{
+            ...itemStyle(false),
+            background: "transparent",
+            border: 0,
+            color: "rgba(229,244,255,.78)",
+            cursor: "pointer",
+            font: "inherit",
+            fontWeight: 600,
+          }}
+        >
+          <MenuIcon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          Sair
+        </button>
+      </div>
     </aside>
   );
 }

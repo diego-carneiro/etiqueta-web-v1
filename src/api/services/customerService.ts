@@ -8,6 +8,9 @@ export interface CustomerVehicle {
   brand: string;
   model: string;
   year: number;
+  /** Combustível e cor: ainda sem campo na API (só no MOCK TEST). */
+  fuel?: string | null;
+  color?: string | null;
   currentMileage: number;
   approvalStatus: number;
   approvalStatusDescription: string;

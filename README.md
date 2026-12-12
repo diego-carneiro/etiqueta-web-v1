@@ -20,8 +20,12 @@ essa versão; clique nele para ver os acessos e restaurar os dados.
   (`handlers.ts`), gerador de dados (`seed.ts`), persistência (`db.ts`) e o selo
   (`MockBadge.tsx`).
 - As alterações feitas nas telas ficam salvas no `localStorage` do navegador.
-  O banco é recriado em "Restaurar dados" ou após 3 dias (para as datas
-  continuarem atuais).
+  O banco é recriado em "Restaurar dados" ou a cada novo dia (para as datas
+  continuarem atuais); nesse caso o sistema pede login de novo.
+- Campos que a API ainda não tem e que só existem no MOCK TEST: combustível e
+  cor do carro, "Quem fez o serviço" e prazo em meses da Nova etiqueta, nome
+  do responsável no cadastro e vencimento das faturas. Buscas recentes, função
+  e funcionários desativados ficam no navegador (`src/lib/localStore.ts`).
 - Para apontar de novo para a API real, faça o build com `VITE_MOCK_API=false`.
 
 ---

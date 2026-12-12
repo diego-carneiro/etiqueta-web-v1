@@ -24,6 +24,8 @@ export type CompanyRegisterParams = {
     phoneNumber: string;
   }[];
   providedServiceIds: number[];
+  /** Nome do responsável (ainda sem campo na API; usado no MOCK TEST). */
+  responsibleName?: string;
   openingHours: {
     day: number;
     start: string;

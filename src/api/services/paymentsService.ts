@@ -22,9 +22,12 @@ export type Payment = {
   companyId: string;
   companyName: string | null;
   paymentDate: string | null;
+  /** Vencimento da fatura (dia 20 do mês seguinte ao mês de referência). */
+  dueDate?: string | null;
   paymentMethod: number;
   status: number;
   amount: number;
+  /** Início do mês de referência da fatura. */
   createdAt: string;
 };
 

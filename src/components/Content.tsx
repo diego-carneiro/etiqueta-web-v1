@@ -19,7 +19,7 @@ export default function Content() {
   return (
     <main
       ref={scrollRef}
-      className="h-full min-w-0 flex-1 overflow-y-auto bg-brand-light"
+      className="h-full min-w-0 flex-1 overflow-y-auto bg-[#F3F8FE]"
     >
       <Outlet />
     </main>

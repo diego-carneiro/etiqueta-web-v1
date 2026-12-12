@@ -15,6 +15,7 @@ import "@fontsource/oxanium/600.css";
 import "@fontsource/oxanium/700.css";
 import "@fontsource/oxanium/800.css";
 import "./index.css";
+import "./styles/webloja.css";
 
 if (MOCK_ENABLED) document.title = `[MOCK TEST] ${document.title}`;
 

@@ -106,5 +106,5 @@ export const NEW_LABEL_SERVICES: readonly MaintenanceService[] = [
     label: "Arrefecimento",
     isOil: false,
   },
-  { id: 5, backendName: "Brake Fluid", label: "Óleo de freio", isOil: false },
+  { id: 5, backendName: "Brake Fluid", label: "Fluido de freio", isOil: false },
 ];

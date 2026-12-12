@@ -34,8 +34,8 @@ export const useAddLabelItems = () => {
     mutationFn: (params: AddLabelItemsParams) => addLabelItems(params),
     meta: mutationFeedback({
       success: {
-        title: "Item adicionado",
-        description: "A etiqueta do veículo foi atualizada.",
+        title: "Etiqueta salva",
+        description: "Ela já aparece no app do motorista.",
       },
       error: { title: "Não foi possível salvar o item" },
     }),

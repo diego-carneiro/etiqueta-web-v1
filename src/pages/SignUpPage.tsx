@@ -1,900 +1,986 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import TermsOfUse from "@/components/TermsOfUse";
 import PrivacyPolicies from "@/components/PrivacyPolicies";
-import SuccessModal from "@/components/ui/SuccessModal";
-import ErrorModal from "@/components/ErrorModal";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { EmailInput } from "@/components/ui/input/email-input";
-import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRegisterCompany } from "@/api/hooks/useRegisterAuth";
-import BrandLogo from "@/components/BrandLogo";
-import { MAINTENANCE_SERVICES } from "@/lib/maintenanceServices";
+import { CheckIcon } from "@/components/webloja/ui";
 
-const ENABLE_VALIDATIONS = import.meta.env.VITE_ENABLE_VALIDATIONS !== "false";
+/**
+ * Cadastro da loja (Correções V1): 4 etapas — Acesso, Loja, Serviços e
+ * horários, Revisar e enviar — e a tela final "Aguardando aprovação".
+ * Layout e classes `cad-*` portados do protótipo aprovado.
+ */
 
-const STEPS = [
-  "E-mail e senha",
-  "Informações loja",
-  "Serviços",
-  "Dias e horários",
-  "Termos de uso",
-];
+const dig = (x: string) => x.replace(/\D/g, "");
+const MASK = {
+  cnpj: (x: string) =>
+    dig(x)
+      .slice(0, 14)
+      .replace(/^(\d{2})(\d)/, "$1.$2")
+      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+      .replace(/\.(\d{3})(\d)/, ".$1/$2")
+      .replace(/(\d{4})(\d)/, "$1-$2"),
+  cep: (x: string) => {
+    const d = dig(x).slice(0, 8);
+    return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+  },
+  zap: (x: string) => {
+    const d = dig(x).slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`;
+  },
+  uf: (x: string) => x.replace(/[^a-zA-Z]/g, "").slice(0, 2).toUpperCase(),
+  num: (x: string) => x.replace(/[^0-9a-zA-Z/ -]/g, "").slice(0, 10),
+};
 
-const BRAZILIAN_STATES = [
-  "AC",
-  "AL",
-  "AP",
-  "AM",
-  "BA",
-  "CE",
-  "DF",
-  "ES",
-  "GO",
-  "MA",
-  "MT",
-  "MS",
-  "MG",
-  "PA",
-  "PB",
-  "PR",
-  "PE",
-  "PI",
-  "RJ",
-  "RN",
-  "RS",
-  "RO",
-  "RR",
-  "SC",
-  "SP",
-  "SE",
-  "TO",
-];
-
-// `dayOfWeek` segue o enum DayOfWeek do backend (.NET): 0 = domingo ... 6 = sábado.
-const DEFAULT_DAYS: Schedule[] = [
-  {
-    day: "Segunda-feira",
-    dayOfWeek: 1,
-    active: false,
-    start: "08:00",
-    end: "18:00",
-  },
-  {
-    day: "Terça-feira",
-    dayOfWeek: 2,
-    active: false,
-    start: "08:00",
-    end: "18:00",
-  },
-  {
-    day: "Quarta-feira",
-    dayOfWeek: 3,
-    active: false,
-    start: "08:00",
-    end: "18:00",
-  },
-  {
-    day: "Quinta-feira",
-    dayOfWeek: 4,
-    active: false,
-    start: "08:00",
-    end: "18:00",
-  },
-  {
-    day: "Sexta-feira",
-    dayOfWeek: 5,
-    active: false,
-    start: "08:00",
-    end: "18:00",
-  },
-  { day: "Sábado", dayOfWeek: 6, active: false, start: "08:00", end: "15:00" },
-  { day: "Domingo", dayOfWeek: 0, active: false, start: "08:00", end: "15:00" },
-];
-
-function generateTimeSlots(): string[] {
-  const slots: string[] = [];
-  for (let h = 0; h < 24; h++) {
-    for (let m = 0; m < 60; m += 30) {
-      slots.push(
-        `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`,
-      );
+const cnpjOk = (x: string) => {
+  const c = dig(x);
+  if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+  const calc = (n: number) => {
+    let t = 0;
+    let p = n - 7;
+    for (let i = 0; i < n; i++) {
+      t += Number(c[i]) * p--;
+      if (p < 2) p = 9;
     }
-  }
-  return slots;
+    const r = t % 11;
+    return r < 2 ? 0 : 11 - r;
+  };
+  return calc(12) === Number(c[12]) && calc(13) === Number(c[13]);
+};
+
+const UFS =
+  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(
+    " ",
+  );
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+type FieldDef = {
+  k: string;
+  l: string;
+  type?: string;
+  req?: boolean;
+  w?: "" | "meia" | "terco" | "doisterco";
+  ph?: string;
+  im?: "text" | "tel" | "email" | "numeric" | "url";
+  ac?: string;
+  max?: number;
+  mask?: (x: string) => string;
+  msg?: string;
+  ok?: (x: string) => true | string;
+  dica?: string;
+  opc?: boolean;
+};
+
+type Group = { titulo: string; opc?: boolean; olho?: boolean; campos: FieldDef[] };
+
+/** Serviços do protótipo → ID do catálogo do backend (src/lib/maintenanceServices.ts). */
+const SERVICES: { nome: string; id: number | null }[] = [
+  { nome: "Óleo do motor", id: 1 },
+  { nome: "Filtro de óleo", id: 2 },
+  { nome: "Filtro de ar", id: 7 },
+  { nome: "Filtro de combustível", id: 8 },
+  { nome: "Filtro de cabine", id: 9 },
+  { nome: "Óleo de câmbio manual", id: 3 },
+  { nome: "Óleo de câmbio automático (parcial)", id: 3 },
+  { nome: "Óleo de câmbio automático (completa)", id: 3 },
+  { nome: "Fluido de freio", id: 5 },
+  { nome: "Óleo de direção", id: 4 },
+  { nome: "Limpeza do arrefecimento", id: 6 },
+  { nome: "Outros serviços", id: null },
+];
+
+type Day = {
+  id: string;
+  nome: string;
+  /** DayOfWeek do backend (.NET): 0 = domingo ... 6 = sábado. */
+  dow: number;
+  on: boolean;
+  ini: string;
+  fim: string;
+};
+
+const INITIAL_DAYS: Day[] = [
+  { id: "seg", nome: "Segunda-feira", dow: 1, on: false, ini: "08:00", fim: "18:00" },
+  { id: "ter", nome: "Terça-feira", dow: 2, on: false, ini: "08:00", fim: "18:00" },
+  { id: "qua", nome: "Quarta-feira", dow: 3, on: false, ini: "08:00", fim: "18:00" },
+  { id: "qui", nome: "Quinta-feira", dow: 4, on: false, ini: "08:00", fim: "18:00" },
+  { id: "sex", nome: "Sexta-feira", dow: 5, on: false, ini: "08:00", fim: "18:00" },
+  { id: "sab", nome: "Sábado", dow: 6, on: false, ini: "08:00", fim: "13:00" },
+  { id: "dom", nome: "Domingo", dow: 0, on: false, ini: "08:00", fim: "13:00" },
+];
+
+const STEP_NAMES = ["Acesso", "Loja", "Serviços e horários", "Revisar e enviar"];
+const STEP_DESC = [
+  "Responsável, e-mail e senha",
+  "Empresa e endereço",
+  "O que a loja faz e quando abre",
+  "Termos e envio",
+];
+const TITLES: Record<number, [string, string]> = {
+  1: [
+    "Quem vai usar o sistema",
+    "Esses dados servem para entrar no painel e para a UnionX falar com a loja.",
+  ],
+  2: ["Dados da loja", "Use os dados do CNPJ. A UnionX confere antes de aprovar."],
+  3: [
+    "Serviços e horários",
+    "O motorista vê isso quando procura uma loja parceira.",
+  ],
+  4: [
+    "Revise e envie",
+    "Confira os dados. Depois de enviar, a loja aguarda a aprovação da UnionX.",
+  ],
+};
+
+const minutes = (h: string) => {
+  const [hh, mm] = h.split(":");
+  return Number(hh) * 60 + Number(mm || 0);
+};
+
+function Caixa() {
+  return (
+    <span className="cad-caixa" aria-hidden="true">
+      <CheckIcon size={12} strokeWidth={3.4} />
+    </span>
+  );
 }
 
-type StoreFormData = {
-  cnpj: string;
-  legalName: string;
-  tradeName: string;
-  postalCode: string;
-  street: string;
-  number: string;
-  neighborhood: string;
-  city: string;
-  state: string;
-  socialMedia: string;
-  websiteUrl: string;
-};
-
-type Schedule = {
-  day: string;
-  dayOfWeek: number;
-  active: boolean;
-  start: string;
-  end: string;
-};
-
-type ModalState = { open: boolean; title: string; message: string };
-
 export default function SignUpPage() {
-  const { mutate: registerCompany, isPending: isRegistering } =
-    useRegisterCompany();
-  const navigate = useNavigate();
-
-  const availableTimeSlots = useMemo(() => generateTimeSlots(), []);
-
+  const { mutate: registerCompany, isPending } = useRegisterCompany();
   const [step, setStep] = useState(1);
-
-  const [email, setEmail] = useState("");
-  const [isPrimaryEmailValid, setIsPrimaryEmailValid] = useState(true);
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [alert, setAlert] = useState("");
+  const [services, setServices] = useState<Record<string, boolean>>({});
+  const [days, setDays] = useState<Day[]>(INITIAL_DAYS);
+  const [terms, setTerms] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [reading, setReading] = useState<"termos" | "priv" | null>(null);
 
-  const [storeFormData, setStoreFormData] = useState<StoreFormData>({
-    cnpj: "",
-    legalName: "",
-    tradeName: "",
-    postalCode: "",
-    street: "",
-    number: "",
-    neighborhood: "",
-    city: "",
-    state: "",
-    socialMedia: "",
-    websiteUrl: "",
+  const v = (k: string) => values[k] ?? "";
+  const F = (k: string, l: string, o: Partial<FieldDef> = {}): FieldDef => ({
+    k,
+    l,
+    type: "text",
+    req: true,
+    w: "",
+    ...o,
   });
-  const [storeFormErrors, setStoreFormErrors] = useState<
-    Partial<Record<keyof StoreFormData, boolean>>
-  >({});
 
-  const [selectedServices, setSelectedServices] = useState<number[]>([]);
-  const [schedules, setSchedules] = useState<Schedule[]>(DEFAULT_DAYS);
-
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-
-  const [errorModal, setErrorModal] = useState<ModalState>({
-    open: false,
-    title: "",
-    message: "",
-  });
-  const [successModal, setSuccessModal] = useState(false);
-
-  const showError = (title: string, message: string) =>
-    setErrorModal({ open: true, title, message });
-
-  const nextStep = () => setStep((s) => Math.min(s + 1, STEPS.length));
-  const prevStep = () => setStep((s) => Math.max(s - 1, 1));
-
-  const validateStep1 = (): boolean => {
-    if (!email || !password || !confirmPassword) {
-      showError(
-        "Campos obrigatórios",
-        "Todos os campos devem ser preenchidos.",
-      );
-      return false;
-    }
-    if (!isPrimaryEmailValid) {
-      showError(
-        "Formato inválido",
-        "O e-mail informado não respeita o formato padrão.",
-      );
-      return false;
-    }
-    if (password !== confirmPassword) {
-      showError(
-        "Senhas não conferem",
-        "As senhas digitadas não são iguais. Verifique e tente novamente.",
-      );
-      return false;
-    }
-    return true;
+  const GROUPS: Record<number, Group[]> = {
+    1: [
+      {
+        titulo: "Responsável e acesso",
+        olho: true,
+        campos: [
+          F("nome", "Nome do responsável", {
+            ph: "Nome e sobrenome",
+            ac: "name",
+            msg: "Escreva o nome do responsável.",
+            ok: (x) =>
+              x.trim().split(/\s+/).length >= 2 || "Escreva nome e sobrenome.",
+          }),
+          F("zap", "WhatsApp", {
+            w: "meia",
+            ph: "(11) 90000-0000",
+            im: "tel",
+            type: "tel",
+            ac: "tel-national",
+            mask: MASK.zap,
+            msg: "Escreva o WhatsApp com DDD.",
+            ok: (x) =>
+              [10, 11].includes(dig(x).length) ||
+              "O WhatsApp precisa ter DDD e 8 ou 9 números.",
+          }),
+          F("email", "E-mail de acesso", {
+            w: "meia",
+            ph: "voce@sualoja.com.br",
+            type: "email",
+            im: "email",
+            ac: "email",
+            msg: "Escreva o e-mail.",
+            ok: (x) =>
+              EMAIL_REGEX.test(x.trim()) || "Esse e-mail não parece certo. Confira.",
+          }),
+          F("senha", "Senha", {
+            w: "meia",
+            type: showPassword ? "text" : "password",
+            ac: "new-password",
+            dica: "Mínimo de 8 caracteres, com letras e números.",
+            msg: "Crie uma senha.",
+            ok: (x) =>
+              (x.length >= 8 && /[a-zA-Z]/.test(x) && /\d/.test(x)) ||
+              "A senha precisa de 8 caracteres ou mais, com letras e números.",
+          }),
+          F("senha2", "Repita a senha", {
+            w: "meia",
+            type: showPassword ? "text" : "password",
+            ac: "new-password",
+            msg: "Repita a senha.",
+            ok: (x) => x === v("senha") || "As senhas não são iguais.",
+          }),
+        ],
+      },
+    ],
+    2: [
+      {
+        titulo: "Dados da empresa",
+        campos: [
+          F("cnpj", "CNPJ", {
+            w: "meia",
+            ph: "00.000.000/0000-00",
+            im: "numeric",
+            mask: MASK.cnpj,
+            max: 18,
+            msg: "Escreva o CNPJ.",
+            ok: (x) => cnpjOk(x) || "CNPJ inválido. Confira os números.",
+          }),
+          F("fantasia", "Nome da loja (fantasia)", {
+            w: "meia",
+            ph: "Como o cliente conhece a loja",
+            ac: "organization",
+            msg: "Escreva o nome da loja.",
+          }),
+          F("razao", "Razão social", {
+            ph: "Empresa Ltda",
+            msg: "Escreva a razão social.",
+          }),
+        ],
+      },
+      {
+        titulo: "Endereço",
+        campos: [
+          F("cep", "CEP", {
+            w: "terco",
+            ph: "00000-000",
+            im: "numeric",
+            ac: "postal-code",
+            mask: MASK.cep,
+            max: 9,
+            msg: "Escreva o CEP.",
+            ok: (x) => dig(x).length === 8 || "O CEP tem 8 números.",
+          }),
+          F("rua", "Rua", {
+            w: "doisterco",
+            ph: "Rua, avenida...",
+            ac: "address-line1",
+            msg: "Escreva a rua.",
+          }),
+          F("numero", "Número", {
+            w: "terco",
+            ph: "123",
+            mask: MASK.num,
+            max: 10,
+            msg: "Escreva o número. Sem número? Use S/N.",
+          }),
+          F("comp", "Complemento", {
+            w: "doisterco",
+            ph: "Sala, galpão...",
+            req: false,
+            opc: true,
+          }),
+          F("bairro", "Bairro", { w: "terco", ph: "Centro", msg: "Escreva o bairro." }),
+          F("cidade", "Cidade", {
+            w: "terco",
+            ph: "Campinas",
+            ac: "address-level2",
+            msg: "Escreva a cidade.",
+          }),
+          F("uf", "UF", {
+            w: "terco",
+            ph: "SP",
+            ac: "address-level1",
+            mask: MASK.uf,
+            max: 2,
+            msg: "Escreva a UF.",
+            ok: (x) => UFS.includes(x) || "UF inválida. Ex.: SP.",
+          }),
+        ],
+      },
+      {
+        titulo: "Presença digital",
+        opc: true,
+        campos: [
+          F("redes", "Instagram ou rede social", {
+            w: "meia",
+            ph: "@sualoja",
+            req: false,
+          }),
+          F("site", "Site da loja", {
+            w: "meia",
+            ph: "www.sualoja.com.br",
+            im: "url",
+            req: false,
+          }),
+        ],
+      },
+    ],
   };
 
-  const validateStep2 = (): boolean => {
-    const errors: Partial<Record<keyof StoreFormData, boolean>> = {};
-    let hasError = false;
+  const fieldError = (f: FieldDef) => {
+    const x = v(f.k);
+    if (!x.trim()) return f.req ? (f.msg ?? "") : "";
+    if (f.ok) {
+      const r = f.ok(x);
+      if (r !== true) return r;
+    }
+    return "";
+  };
 
-    const optionalFields: (keyof StoreFormData)[] = [
-      "socialMedia",
-      "websiteUrl",
-    ];
-
-    (Object.keys(storeFormData) as (keyof StoreFormData)[]).forEach((key) => {
-      if (optionalFields.includes(key)) return;
-      if (!storeFormData[key].trim()) {
-        errors[key] = true;
-        hasError = true;
+  const validate = (p: number) => {
+    const e: Record<string, string> = {};
+    (GROUPS[p] ?? [])
+      .flatMap((g) => g.campos)
+      .forEach((f) => {
+        const m = fieldError(f);
+        if (m) e[f.k] = m;
+      });
+    if (p === 3) {
+      if (!SERVICES.some((s) => services[s.nome])) {
+        e.serv = "Escolha pelo menos um serviço.";
       }
-    });
-
-    if (hasError) {
-      setStoreFormErrors(errors);
-      showError(
-        "Campos obrigatórios",
-        "Todos os campos devem ser preenchidos antes de avançar. Verifique os campos destacados em vermelho.",
-      );
-      return false;
+      const open = days.filter((d) => d.on);
+      if (!open.length) e.dias = "Marque pelo menos um dia em que a loja abre.";
+      open.forEach((d) => {
+        if (!d.ini || !d.fim) e[`d-${d.id}`] = "Preencha os dois horários.";
+        else if (minutes(d.fim) <= minutes(d.ini)) {
+          e[`d-${d.id}`] = "A loja precisa fechar depois de abrir.";
+        }
+      });
     }
-    return true;
-  };
-
-  const validateStep3 = (): boolean => {
-    if (selectedServices.length === 0) {
-      showError(
-        "Nenhum serviço selecionado",
-        "Por favor, selecione pelo menos um serviço prestado antes de avançar.",
-      );
-      return false;
+    if (p === 4) {
+      if (!terms) e.termos = "Para continuar, aceite os Termos de uso.";
+      if (!privacy) e.priv = "Para continuar, aceite a Política de privacidade.";
     }
-    return true;
+    return e;
   };
 
-  const validateStep4 = (): boolean => {
-    if (!schedules.some((s) => s.active)) {
-      showError(
-        "Nenhum horário definido",
-        "Por favor, ative e defina o horário de funcionamento para pelo menos um dia da semana.",
-      );
-      return false;
-    }
-    return true;
+  const goTo = (p: number) => {
+    setStep(p);
+    setErrors({});
+    setAlert("");
+    window.scrollTo(0, 0);
   };
 
-  const VALIDATORS: Record<number, () => boolean> = {
-    1: validateStep1,
-    2: validateStep2,
-    3: validateStep3,
-    4: validateStep4,
-  };
+  const focusError = () =>
+    setTimeout(() => {
+      const el =
+        document.querySelector<HTMLElement>('.cad [aria-invalid="true"]') ??
+        document.querySelector<HTMLElement>(".cad .cad-dia.erro .cad-switch") ??
+        document.querySelector<HTMLElement>(".cad .cad-alerta");
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      el?.focus({ preventScroll: true });
+    }, 0);
 
-  const handleAdvance = () => {
-    if (!ENABLE_VALIDATIONS || !VALIDATORS[step] || VALIDATORS[step]()) {
-      nextStep();
-    }
-  };
-
-  const handleStoreFormChange = (field: keyof StoreFormData, value: string) => {
-    setStoreFormData((prev) => ({ ...prev, [field]: value }));
-    if (value.trim()) {
-      setStoreFormErrors((prev) => ({ ...prev, [field]: false }));
-    }
-  };
-
-  const toggleService = (service: number) => {
-    setSelectedServices((prev) =>
-      prev.includes(service)
-        ? prev.filter((s) => s !== service)
-        : [...prev, service],
-    );
-  };
-
-  const toggleDay = (index: number) => {
-    setSchedules((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, active: !s.active } : s)),
-    );
-  };
-
-  const updateSchedule = (
-    index: number,
-    field: "start" | "end",
-    value: string,
-  ) => {
-    setSchedules((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, [field]: value } : s)),
-    );
-  };
-
-  const handleFinalize = () => {
-    if (ENABLE_VALIDATIONS && (!acceptedTerms || !acceptedPrivacy)) {
-      showError(
-        "Acordos necessários",
-        "Você deve aceitar os termos de uso e as políticas de privacidade antes de finalizar o cadastro.",
-      );
-      return;
-    }
-
-    // Erros da API são exibidos pelo ErrorModal global (ver useRegisterAuth).
+  const submit = () => {
+    const providedServiceIds = [
+      ...new Set(
+        SERVICES.filter((s) => services[s.nome] && s.id !== null).map(
+          (s) => s.id as number,
+        ),
+      ),
+    ].sort((a, b) => a - b);
+    const phone = dig(v("zap"));
     registerCompany(
       {
-        legalName: storeFormData.legalName.trim(),
-        tradeName: storeFormData.tradeName.trim(),
+        legalName: v("razao").trim(),
+        tradeName: v("fantasia").trim(),
         // O backend aceita no máximo 14 caracteres: envia só os dígitos do CNPJ.
-        taxId: storeFormData.cnpj.replace(/\D/g, ""),
-        email,
-        password,
-        socialMedia: storeFormData.socialMedia,
-        websiteUrl: storeFormData.websiteUrl,
+        taxId: dig(v("cnpj")),
+        email: v("email").trim(),
+        password: v("senha"),
+        socialMedia: v("redes").trim(),
+        websiteUrl: v("site").trim(),
+        responsibleName: v("nome").trim(),
         address: {
-          postalCode: storeFormData.postalCode,
-          street: storeFormData.street,
-          number: Number(storeFormData.number),
-          additionalInfo: "",
-          neighborhood: storeFormData.neighborhood,
-          city: storeFormData.city.trim(),
-          state: storeFormData.state,
+          postalCode: v("cep"),
+          street: v("rua").trim(),
+          number: Number(dig(v("numero"))) || 0,
+          additionalInfo: v("comp").trim(),
+          neighborhood: v("bairro").trim(),
+          city: v("cidade").trim(),
+          state: v("uf"),
         },
-        phoneNumbers: [],
-        // IDs reais do catálogo do backend (ver src/lib/maintenanceServices.ts).
-        providedServiceIds: [...selectedServices].sort((a, b) => a - b),
-        openingHours: schedules
-          .filter((s) => s.active)
-          .map((s) => ({
-            day: s.dayOfWeek,
-            start: s.start,
-            end: s.end,
-            description: s.day,
+        phoneNumbers: phone
+          ? [
+              {
+                countryCode: 55,
+                nationalNumber: Number(phone),
+                extension: 0,
+                phoneNumber: `+55${phone}`,
+              },
+            ]
+          : [],
+        providedServiceIds,
+        openingHours: days
+          .filter((d) => d.on)
+          .map((d) => ({
+            day: d.dow,
+            start: d.ini,
+            end: d.fim,
+            description: d.nome,
           })),
       },
-      { onSuccess: () => setSuccessModal(true) },
+      // Erros da API são exibidos pelo ErrorModal global (ver useRegisterAuth).
+      { onSuccess: () => goTo(5) },
     );
   };
 
-  const inputClass = (hasError?: boolean) =>
-    `bg-white text-brand-black placeholder:text-gray-500 h-9 text-sm ${
-      hasError
-        ? "border-2 border-red-500 focus-visible:ring-red-500"
-        : "border border-gray-300"
-    }`;
+  const advance = () => {
+    const e = validate(step);
+    const n = Object.keys(e).length;
+    if (n) {
+      setErrors(e);
+      setAlert(
+        n === 1
+          ? "Falta 1 item. Confira o que está marcado em vermelho."
+          : `Faltam ${n} itens. Confira o que está marcado em vermelho.`,
+      );
+      focusError();
+      return;
+    }
+    if (step === 4) submit();
+    else goTo(step + 1);
+  };
+
+  const clearError = (k: string) => {
+    if (!errors[k]) return;
+    const next = { ...errors };
+    delete next[k];
+    setErrors(next);
+  };
+
+  const setDay = (id: string, patch: Partial<Day>) => {
+    setDays((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+    clearError(`d-${id}`);
+    if (patch.on) clearError("dias");
+  };
+
+  const shortcut = (ids: string[], ini: string, fim: string) => () => {
+    setDays((list) =>
+      list.map((d) => (ids.includes(d.id) ? { ...d, on: true, ini, fim } : d)),
+    );
+    const next = { ...errors };
+    delete next.dias;
+    days.forEach((d) => delete next[`d-${d.id}`]);
+    setErrors(next);
+  };
+
+  const openDays = days
+    .filter((d) => d.on)
+    .map((d) => `${d.nome.replace("-feira", "")} ${d.ini}–${d.fim}`);
+  const summary: { titulo: string; texto: string; step: number }[] = [
+    {
+      titulo: "Acesso",
+      texto: [v("nome"), v("email"), v("zap")].filter(Boolean).join(" · "),
+      step: 1,
+    },
+    {
+      titulo: "Loja",
+      texto: [
+        v("fantasia"),
+        `CNPJ ${v("cnpj")}`,
+        [v("rua"), v("numero")].filter(Boolean).join(", "),
+        `${v("cidade")}/${v("uf")}`,
+      ].join(" · "),
+      step: 2,
+    },
+    {
+      titulo: "Serviços",
+      texto: SERVICES.filter((s) => services[s.nome])
+        .map((s) => s.nome)
+        .join(", "),
+      step: 3,
+    },
+    { titulo: "Horários", texto: openDays.join(" · "), step: 3 },
+  ];
+
+  const renderField = (f: FieldDef) => {
+    const err = errors[f.k] ?? "";
+    return (
+      <div key={f.k} className={`cad-campo ${f.w ?? ""}`}>
+        <label htmlFor={`cad-${f.k}`}>
+          {f.l}
+          {f.req && (
+            <span className="cad-req" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          )}
+          {f.opc && <span className="cad-opc"> (opcional)</span>}
+        </label>
+        <input
+          id={`cad-${f.k}`}
+          name={f.k}
+          type={f.type}
+          value={v(f.k)}
+          placeholder={f.ph}
+          inputMode={f.im}
+          autoComplete={f.ac ?? "off"}
+          maxLength={f.max ?? 120}
+          aria-required={f.req || undefined}
+          aria-invalid={err ? true : false}
+          aria-describedby={`cad-${f.k}-msg`}
+          onChange={(e) => {
+            const x = f.mask ? f.mask(e.target.value) : e.target.value;
+            setValues((old) => ({ ...old, [f.k]: x }));
+            clearError(f.k);
+          }}
+        />
+        {f.dica && <span className="cad-dica">{f.dica}</span>}
+        <span className="cad-msg" id={`cad-${f.k}-msg`}>
+          {err}
+        </span>
+      </div>
+    );
+  };
+
+  const checkbox = (
+    id: "termos" | "priv",
+    checked: boolean,
+    toggle: () => void,
+    text: string,
+    link: string,
+  ) => (
+    <div className="cad-aceite" key={id}>
+      <button
+        type="button"
+        role="checkbox"
+        className="cad-check"
+        aria-checked={checked}
+        aria-invalid={errors[id] ? true : false}
+        aria-labelledby={`cad-${id}-txt`}
+        onClick={() => {
+          toggle();
+          clearError(id);
+        }}
+      >
+        <Caixa />
+      </button>
+      <span className="cad-atxt">
+        <span id={`cad-${id}-txt`}>{text}</span>{" "}
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            setReading(id);
+          }}
+        >
+          {link}
+        </a>
+      </span>
+      <span className="cad-msg">{errors[id] ?? ""}</span>
+    </div>
+  );
+
+  let content: ReactNode;
+  if (step === 5) {
+    content = (
+      <section className="cad-fim" role="status" tabIndex={-1}>
+        <span className="cad-fim-ico">
+          <svg
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <span className="cad-selo">AGUARDANDO APROVAÇÃO</span>
+        <h2>Cadastro enviado</h2>
+        <p>
+          Recebemos o cadastro da <strong>{v("fantasia") || "sua loja"}</strong>.
+          Agora a equipe UnionX confere os dados e aprova a loja.
+        </p>
+        <ol className="cad-depois">
+          <li>
+            <span className="n">1</span>
+            <span>A UnionX confere o CNPJ e os dados da loja.</span>
+          </li>
+          <li>
+            <span className="n">2</span>
+            <span>
+              Com a loja aprovada, você entra com{" "}
+              <strong>{v("email") || "o e-mail cadastrado"}</strong> e a senha
+              que criou.
+            </span>
+          </li>
+          <li>
+            <span className="n">3</span>
+            <span>Até lá, o acesso ao painel fica bloqueado.</span>
+          </li>
+        </ol>
+        <Link to="/sign-in" className="cad-btn cad-pri">
+          Voltar para o login
+        </Link>
+      </section>
+    );
+  } else {
+    content = (
+      <form
+        className="cad-form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          advance();
+        }}
+      >
+        <div className="cad-topo">
+          <span className="cad-etapa">Etapa {step} de 4</span>
+          <div
+            className="cad-barra"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={4}
+            aria-valuenow={step}
+            aria-label="Progresso do cadastro"
+          >
+            <span style={{ width: `${step * 25}%` }} />
+          </div>
+          <h2>{TITLES[step][0]}</h2>
+          <p>{TITLES[step][1]}</p>
+        </div>
+
+        {alert && Object.keys(errors).length > 0 && (
+          <div className="cad-alerta" role="alert">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7.5v5.5M12 16.5h.01" />
+            </svg>
+            <span>{alert}</span>
+          </div>
+        )}
+
+        {(GROUPS[step] ?? []).map((g) => (
+          <fieldset className="cad-grupo" key={g.titulo}>
+            <legend>
+              {g.titulo}
+              {g.opc && <span className="cad-opc"> · opcional</span>}
+            </legend>
+            <div className="cad-grade">{g.campos.map(renderField)}</div>
+            {g.olho && (
+              <button
+                type="button"
+                className="cad-olho"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                <Caixa />
+                Mostrar senha
+              </button>
+            )}
+          </fieldset>
+        ))}
+
+        {step === 3 && (
+          <>
+            <fieldset className="cad-grupo">
+              <legend>
+                Serviços que a loja faz
+                <span className="cad-req" aria-hidden="true">
+                  {" "}
+                  *
+                </span>
+              </legend>
+              <span className="cad-dica">
+                Toque para marcar. Escolha pelo menos um.
+              </span>
+              <div
+                className="cad-chips"
+                role="group"
+                aria-label="Serviços que a loja faz"
+                aria-describedby="cad-serv-msg"
+              >
+                {SERVICES.map((s) => (
+                  <button
+                    key={s.nome}
+                    type="button"
+                    className="cad-chip"
+                    aria-pressed={!!services[s.nome]}
+                    onClick={() => {
+                      setServices((old) => ({ ...old, [s.nome]: !old[s.nome] }));
+                      clearError("serv");
+                    }}
+                  >
+                    <Caixa />
+                    {s.nome}
+                  </button>
+                ))}
+              </div>
+              <span className="cad-msg" id="cad-serv-msg">
+                {errors.serv ?? ""}
+              </span>
+            </fieldset>
+            <fieldset className="cad-grupo">
+              <legend>
+                Dias e horários
+                <span className="cad-req" aria-hidden="true">
+                  {" "}
+                  *
+                </span>
+              </legend>
+              <div className="cad-atalhos">
+                <span className="cad-dica">Atalho:</span>
+                <button
+                  type="button"
+                  className="cad-mini"
+                  onClick={shortcut(["seg", "ter", "qua", "qui", "sex"], "08:00", "18:00")}
+                >
+                  Seg a sex, 08:00 às 18:00
+                </button>
+                <button
+                  type="button"
+                  className="cad-mini"
+                  onClick={shortcut(["sab"], "08:00", "13:00")}
+                >
+                  + Sábado, 08:00 às 13:00
+                </button>
+              </div>
+              <div className="cad-dias">
+                {days.map((d) => {
+                  const err = errors[`d-${d.id}`];
+                  return (
+                    <div
+                      key={d.id}
+                      className={`cad-dia ${d.on ? "on" : ""} ${err ? "erro" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        role="switch"
+                        className="cad-switch"
+                        aria-checked={d.on}
+                        aria-label={`${d.nome} aberto`}
+                        onClick={() => setDay(d.id, { on: !d.on })}
+                      >
+                        <span />
+                      </button>
+                      <span className="cad-dnome">{d.nome}</span>
+                      {d.on ? (
+                        <span className="cad-horas">
+                          <label className="cad-oculto" htmlFor={`cad-${d.id}-ini`}>
+                            {d.nome}, abre às
+                          </label>
+                          <input
+                            id={`cad-${d.id}-ini`}
+                            type="time"
+                            step={1800}
+                            value={d.ini}
+                            onChange={(e) => setDay(d.id, { ini: e.target.value })}
+                          />
+                          <span>às</span>
+                          <label className="cad-oculto" htmlFor={`cad-${d.id}-fim`}>
+                            {d.nome}, fecha às
+                          </label>
+                          <input
+                            id={`cad-${d.id}-fim`}
+                            type="time"
+                            step={1800}
+                            value={d.fim}
+                            onChange={(e) => setDay(d.id, { fim: e.target.value })}
+                          />
+                        </span>
+                      ) : (
+                        <span className="cad-fechado">Fechado</span>
+                      )}
+                      {err && <span className="cad-msg cad-dmsg">{err}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+              <span className="cad-msg">{errors.dias ?? ""}</span>
+            </fieldset>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <section
+              className="cad-grupo cad-revisao"
+              aria-label="Resumo do cadastro"
+            >
+              {summary.map((r) => (
+                <div className="cad-rlinha" key={r.titulo}>
+                  <span className="cad-rtit">{r.titulo}</span>
+                  <span className="cad-rtxt">{r.texto}</span>
+                  <a
+                    href="#"
+                    className="cad-reditar"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      goTo(r.step);
+                    }}
+                  >
+                    Editar
+                  </a>
+                </div>
+              ))}
+            </section>
+            <fieldset className="cad-grupo">
+              <legend>
+                Termos
+                <span className="cad-req" aria-hidden="true">
+                  {" "}
+                  *
+                </span>
+              </legend>
+              {checkbox(
+                "termos",
+                terms,
+                () => setTerms(!terms),
+                "Li e aceito os Termos de uso da loja parceira.",
+                "Ler os termos",
+              )}
+              {checkbox(
+                "priv",
+                privacy,
+                () => setPrivacy(!privacy),
+                "Li e aceito a Política de privacidade.",
+                "Ler a política",
+              )}
+            </fieldset>
+          </>
+        )}
+
+        <div className="cad-acoes">
+          {step === 1 ? (
+            <Link to="/sign-in" className="cad-btn cad-sec">
+              Já tenho conta
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="cad-btn cad-sec"
+              onClick={() => goTo(Math.max(1, step - 1))}
+            >
+              Voltar
+            </button>
+          )}
+          <button type="submit" className="cad-btn cad-pri" disabled={isPending}>
+            {isPending ? "Enviando..." : step === 4 ? "Enviar cadastro" : "Continuar"}
+            {isPending ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            )}
+          </button>
+        </div>
+        <p className="cad-nota">
+          <span className="cad-req">*</span> Campo obrigatório.
+        </p>
+      </form>
+    );
+  }
 
   return (
-    <div className="w-screen h-screen flex bg-brand-light overflow-hidden">
-      <aside className="relative w-1/4 bg-brand flex items-center justify-center">
-        <BrandLogo className="absolute top-10 left-1/2 w-[min(192px,70%)] -translate-x-1/2 text-brand-light" />
-        <ul className="flex flex-col gap-10">
-          {STEPS.map((label, i) => {
-            const idx = i + 1;
-            const active = idx === step;
+    <div className="cad">
+      <aside className="cad-lado">
+        <BrandLogo className="cad-logo text-brand-light" />
+        <div className="cad-intro">
+          <h1>Cadastre sua loja</h1>
+          <p>
+            Leva poucos minutos. Depois de enviado, a equipe UnionX confere os
+            dados e libera o acesso.
+          </p>
+        </div>
+        <ol className="cad-passos" aria-label="Etapas do cadastro">
+          {STEP_NAMES.map((nome, i) => {
+            const n = i + 1;
+            const done = n < step;
+            const current = n === step;
             return (
-              <li key={label} className="flex items-center gap-4">
-                <span
-                  className={`w-4 h-4 rounded-full ${active ? "bg-brand-green border-2 border-brand-light" : "bg-white/50"}`}
-                />
-                <span
-                  className={`text-sm font-medium ${active ? "text-white" : "text-white/80"}`}
-                >
-                  {label}
+              <li
+                key={nome}
+                className={done ? "feito" : current ? "atual" : ""}
+                aria-current={current ? "step" : undefined}
+              >
+                <span className="cad-bola">{done ? "✓" : n}</span>
+                <span className="cad-pnome">
+                  <strong>{nome}</strong>
+                  <small>{STEP_DESC[i]}</small>
                 </span>
               </li>
             );
           })}
-        </ul>
+        </ol>
+        <span className="cad-rodape">Um produto UnionX</span>
       </aside>
 
-      <main className="flex-1 flex flex-col bg-brand-light">
-        <div className="flex-1 flex items-center justify-center overflow-y-auto px-4 py-8">
-          <div className="w-full max-w-[900px]">
-            {step === 1 && (
-              <Card className="bg-transparent border-none shadow-none w-full max-w-[420px] mx-auto">
-                <CardContent className="flex flex-col gap-4 p-0">
-                  <div className="mb-2">
-                    <Label htmlFor="email" className="text-brand mb-2">
-                      E-mail
-                    </Label>
-                    <EmailInput
-                      placeholder="Digite seu e-mail"
-                      value={email}
-                      onChange={setEmail}
-                      onValidityChange={setIsPrimaryEmailValid}
-                      className="bg-white text-brand-black placeholder:text-gray-500 border-none focus-visible:ring-2 focus-visible:ring-brand mt-0"
-                      required
-                    />
-                  </div>
+      <main className="cad-main">{content}</main>
 
-                  <div className="mb-2">
-                    <Label htmlFor="password" className="text-brand mb-2">
-                      Senha
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Digite sua senha"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="bg-white text-brand-black placeholder:text-gray-500 pr-10 border-none focus-visible:ring-2 focus-visible:ring-brand"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                      >
-                        {showPassword ? (
-                          <EyeOff size={20} />
-                        ) : (
-                          <Eye size={20} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mb-2">
-                    <Label
-                      htmlFor="confirmPassword"
-                      className="text-brand mb-2"
-                    >
-                      Confirmar senha
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
-                        placeholder="Digite sua senha novamente"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="bg-white text-brand-black placeholder:text-gray-500 pr-10 border-none focus-visible:ring-2 focus-visible:ring-brand"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowConfirmPassword(!showConfirmPassword)
-                        }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff size={20} />
-                        ) : (
-                          <Eye size={20} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {step === 2 && (
-              <div className="w-full space-y-3">
-                <Card className="bg-white border border-gray-200 shadow-sm">
-                  <CardContent className="px-4 py-3">
-                    <h3 className="text-brand font-bold text-sm mb-2 flex items-center gap-2">
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                        />
-                      </svg>
-                      Dados da empresa
-                    </h3>
-                    <div className="flex flex-col gap-3">
-                      {(
-                        [
-                          {
-                            key: "cnpj",
-                            label: "CNPJ",
-                            placeholder: "00.000.000/0000-00",
-                            maxLength: 18,
-                          },
-                          {
-                            key: "legalName",
-                            label: "Razão social",
-                            placeholder: "Empresa LTDA",
-                            maxLength: 200,
-                          },
-                          {
-                            key: "tradeName",
-                            label: "Nome fantasia",
-                            placeholder: "Nome da loja",
-                            maxLength: 200,
-                          },
-                        ] as const
-                      ).map(({ key, label, placeholder, maxLength }) => (
-                        <div key={key}>
-                          <Label className="text-brand mb-1 text-xs block">
-                            {label}
-                          </Label>
-                          <Input
-                            value={storeFormData[key]}
-                            onChange={(e) =>
-                              handleStoreFormChange(key, e.target.value)
-                            }
-                            className={inputClass(storeFormErrors[key])}
-                            placeholder={placeholder}
-                            maxLength={maxLength}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-white border border-gray-200 shadow-sm">
-                  <CardContent className="px-4 py-3">
-                    <h3 className="text-brand font-bold text-sm mb-2 flex items-center gap-2">
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                      </svg>
-                      Endereço
-                    </h3>
-                    <div className="grid grid-cols-2 gap-3">
-                      {(
-                        [
-                          {
-                            key: "postalCode",
-                            label: "CEP",
-                            placeholder: "00000-000",
-                          },
-                          {
-                            key: "street",
-                            label: "Nome da rua",
-                            placeholder: "Rua exemplo",
-                          },
-                          {
-                            key: "number",
-                            label: "Número",
-                            placeholder: "123",
-                          },
-                          {
-                            key: "neighborhood",
-                            label: "Bairro",
-                            placeholder: "Centro",
-                          },
-                          {
-                            key: "city",
-                            label: "Cidade",
-                            placeholder: "São Paulo",
-                          },
-                        ] as const
-                      ).map(({ key, label, placeholder }) => (
-                        <div key={key}>
-                          <Label className="text-brand mb-1 text-xs block">
-                            {label}
-                          </Label>
-                          <Input
-                            value={storeFormData[key]}
-                            onChange={(e) =>
-                              handleStoreFormChange(key, e.target.value)
-                            }
-                            className={inputClass(storeFormErrors[key])}
-                            placeholder={placeholder}
-                          />
-                        </div>
-                      ))}
-                      <div>
-                        <Label
-                          htmlFor="state"
-                          className="text-brand mb-1 text-xs block"
-                        >
-                          Estado (UF)
-                        </Label>
-                        <select
-                          id="state"
-                          value={storeFormData.state}
-                          onChange={(e) =>
-                            handleStoreFormChange("state", e.target.value)
-                          }
-                          className={`w-full rounded-md px-3 ${inputClass(storeFormErrors.state)} ${storeFormData.state ? "" : "text-gray-500"}`}
-                        >
-                          <option value="">Selecione</option>
-                          {BRAZILIAN_STATES.map((uf) => (
-                            <option key={uf} value={uf}>
-                              {uf}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-white border border-gray-200 shadow-sm">
-                  <CardContent className="px-4 py-3">
-                    <h3 className="text-brand font-bold text-sm mb-2 flex items-center gap-2">
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"
-                        />
-                      </svg>
-                      Presença digital (opcional)
-                    </h3>
-                    <div className="grid grid-cols-2 gap-3">
-                      {(
-                        [
-                          {
-                            key: "socialMedia",
-                            label: "Redes Sociais",
-                            placeholder: "@loja",
-                          },
-                          {
-                            key: "websiteUrl",
-                            label: "Site loja",
-                            placeholder: "www.loja.com.br",
-                          },
-                        ] as const
-                      ).map(({ key, label, placeholder }) => (
-                        <div key={key}>
-                          <Label className="text-brand mb-1 text-xs block">
-                            {label}
-                          </Label>
-                          <Input
-                            value={storeFormData[key]}
-                            onChange={(e) =>
-                              handleStoreFormChange(key, e.target.value)
-                            }
-                            className={inputClass(storeFormErrors[key])}
-                            placeholder={placeholder}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="w-full space-y-6">
-                <div>
-                  <Label className="text-brand mb-3 block text-base font-semibold">
-                    Serviços prestados
-                  </Label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {MAINTENANCE_SERVICES.map((service) => {
-                      const isSelected = selectedServices.includes(service.id);
-                      return (
-                        <button
-                          key={service.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => toggleService(service.id)}
-                          className="relative flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-all border bg-white border-gray-300 text-gray-700"
-                        >
-                          <span className="text-left flex-1 pr-2">
-                            {service.label}
-                          </span>
-                          <div
-                            className={`relative w-11 h-6 rounded-full transition-colors ${isSelected ? "bg-brand" : "bg-gray-300"}`}
-                          >
-                            <div
-                              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform flex items-center justify-center ${isSelected ? "translate-x-5" : "translate-x-0"}`}
-                            >
-                              {isSelected && (
-                                <svg
-                                  className="w-3 h-3 text-brand"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M6 18L18 6M6 6l12 12"
-                                  />
-                                </svg>
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 4 && (
-              <div className="w-full space-y-6">
-                <div>
-                  <Label className="text-brand mb-3 block text-base font-semibold">
-                    Dias e horários
-                  </Label>
-                  <div className="space-y-2">
-                    {schedules.map((schedule, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-4 bg-white rounded-lg px-4 py-3 border border-gray-300"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => toggleDay(index)}
-                          className="flex items-center gap-3 min-w-[140px]"
-                        >
-                          <div
-                            className={`relative w-11 h-6 rounded-full transition-colors ${schedule.active ? "bg-brand" : "bg-gray-300"}`}
-                          >
-                            <div
-                              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-transform ${schedule.active ? "translate-x-5" : "translate-x-0"}`}
-                            />
-                          </div>
-                          <span
-                            className={`text-sm font-medium ${schedule.active ? "text-gray-700" : "text-gray-400"}`}
-                          >
-                            {schedule.day}
-                          </span>
-                        </button>
-
-                        <div className="flex items-center gap-2">
-                          {(["start", "end"] as const).map((field, fi) => (
-                            <>
-                              {fi === 1 && (
-                                <span
-                                  key="sep"
-                                  className="text-sm text-gray-500"
-                                >
-                                  às
-                                </span>
-                              )}
-                              <select
-                                key={field}
-                                value={schedule[field]}
-                                onChange={(e) =>
-                                  updateSchedule(index, field, e.target.value)
-                                }
-                                disabled={!schedule.active}
-                                className={`px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-brand focus:border-transparent ${!schedule.active ? "bg-gray-100 text-gray-400 cursor-not-allowed" : "bg-white text-gray-700"}`}
-                              >
-                                {availableTimeSlots.map((t) => (
-                                  <option key={t} value={t}>
-                                    {t}
-                                  </option>
-                                ))}
-                              </select>
-                            </>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 5 && (
-              <Card className="bg-transparent border-none shadow-none w-full">
-                <CardContent className="flex flex-col gap-6 p-0">
-                  <div>
-                    <Label className="text-brand mb-3 block text-base font-semibold">
-                      Termos de uso
-                    </Label>
-                    <div className="bg-white rounded-lg shadow-inner p-4 h-[280px] overflow-y-auto border border-gray-200">
-                      <TermsOfUse />
-                    </div>
-                    <div className="flex items-center gap-3 mt-3">
-                      <input
-                        type="checkbox"
-                        id="accept-terms"
-                        checked={acceptedTerms}
-                        onChange={(e) => setAcceptedTerms(e.target.checked)}
-                        className="w-5 h-5 accent-brand border-gray-300 rounded focus:ring-brand"
-                      />
-                      <label
-                        htmlFor="accept-terms"
-                        className="text-sm text-gray-700 cursor-pointer"
-                      >
-                        Li e aceito os termos de uso
-                      </label>
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="text-brand mb-3 block text-base font-semibold">
-                      Políticas de Privacidade
-                    </Label>
-                    <div className="bg-white rounded-lg shadow-inner p-4 h-[280px] overflow-y-auto border border-gray-200">
-                      <PrivacyPolicies />
-                    </div>
-                    <div className="flex items-center gap-3 mt-3">
-                      <input
-                        type="checkbox"
-                        id="accept-privacy"
-                        checked={acceptedPrivacy}
-                        onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                        className="w-5 h-5 accent-brand border-gray-300 rounded focus:ring-brand"
-                      />
-                      <label
-                        htmlFor="accept-privacy"
-                        className="text-sm text-gray-700 cursor-pointer"
-                      >
-                        Li e aceito as políticas de privacidade
-                      </label>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+      {reading && (
+        <div
+          className="fu-fundo"
+          onClick={(e) => e.target === e.currentTarget && setReading(null)}
+        >
+          <div
+            className="fu-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cad-doc-tit"
+            style={{ maxWidth: 880 }}
+          >
+            <div className="fu-mtopo">
+              <h2 id="cad-doc-tit">
+                {reading === "termos" ? "Termos de uso" : "Política de privacidade"}
+              </h2>
+              <button
+                type="button"
+                className="fu-x"
+                aria-label="Fechar"
+                onClick={() => setReading(null)}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.4}
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <div style={{ maxHeight: "65vh", overflowY: "auto", borderRadius: 12 }}>
+              {reading === "termos" ? <TermsOfUse /> : <PrivacyPolicies />}
+            </div>
           </div>
         </div>
-
-        <div className="flex-shrink-0 border-gray-300 bg-brand-light py-12">
-          <div className="w-full max-w-[600px] mx-auto px-4 flex justify-between">
-            <Button
-              onClick={() => (step === 1 ? navigate("/sign-in") : prevStep())}
-              className="bg-brand hover:bg-brand-hover text-white px-8 py-2"
-            >
-              Voltar
-            </Button>
-
-            {step < STEPS.length ? (
-              <Button
-                onClick={handleAdvance}
-                className="bg-brand hover:bg-brand-hover text-white px-8 py-2"
-              >
-                Avançar
-              </Button>
-            ) : (
-              <Button
-                onClick={handleFinalize}
-                disabled={
-                  isRegistering ||
-                  (ENABLE_VALIDATIONS && (!acceptedTerms || !acceptedPrivacy))
-                }
-                className="bg-brand hover:bg-brand-hover text-white px-8 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isRegistering ? (
-                  <>
-                    <Loader2 className="animate-spin" />
-                    Finalizando...
-                  </>
-                ) : (
-                  "Finalizar"
-                )}
-              </Button>
-            )}
-          </div>
-        </div>
-      </main>
-
-      <ErrorModal
-        open={errorModal.open}
-        onOpenChange={(open) => setErrorModal({ ...errorModal, open })}
-        title={errorModal.title}
-        message={errorModal.message}
-      />
-
-      <SuccessModal
-        open={successModal}
-        redirectSeconds={4}
-        onRedirect={() => navigate("/sign-in")}
-      />
+      )}
     </div>
   );
 }
