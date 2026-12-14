@@ -24,6 +24,8 @@ export type MockCompany = CompanyDetails & {
 };
 
 export type MockEmployee = Employee & {
+  role: number;
+  serviceCenterId: string;
   companyId: string;
   taxId: string;
   createdAt: string;
@@ -530,7 +532,7 @@ export function generateDb(now = Date.now()): MockDb {
         ? companies[0]
         : approvedCompanies[vehicleIndex % approvedCompanies.length];
     const visits = random.int(1, 5);
-    let mileage = Math.max(5000, vehicle.currentMileage - visits * 9000);
+    let mileage = Math.max(5000, (vehicle.currentMileage ?? 0) - visits * 9000);
     let time = now - random.int(250, 400) * DAY;
 
     for (let v = 0; v < visits; v += 1) {
@@ -558,7 +560,7 @@ export function generateDb(now = Date.now()): MockDb {
     const vehicle = mainVehicles[i];
     const last = labels
       .filter((l) => l.vehicleId === vehicle.id)
-      .reduce((max, l) => Math.max(max, l.mileage), vehicle.currentMileage);
+      .reduce((max, l) => Math.max(max, l.mileage), vehicle.currentMileage ?? 0);
     labels.push(
       buildLabel(random, {
         vehicle,
@@ -573,7 +575,7 @@ export function generateDb(now = Date.now()): MockDb {
     const vehicle = mainVehicles[i + 5];
     const last = labels
       .filter((l) => l.vehicleId === vehicle.id)
-      .reduce((max, l) => Math.max(max, l.mileage), vehicle.currentMileage);
+      .reduce((max, l) => Math.max(max, l.mileage), vehicle.currentMileage ?? 0);
     labels.push(
       buildLabel(random, {
         vehicle,

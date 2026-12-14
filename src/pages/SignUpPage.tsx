@@ -388,7 +388,9 @@ export default function SignUpPage() {
     const phone = dig(v("zap"));
     registerCompany(
       {
+        businessName: v("razao").trim(),
         legalName: v("razao").trim(),
+        termsOfUseAccepted: terms,
         tradeName: v("fantasia").trim(),
         // O backend aceita no máximo 14 caracteres: envia só os dígitos do CNPJ.
         taxId: dig(v("cnpj")),
@@ -427,7 +429,19 @@ export default function SignUpPage() {
           })),
       },
       // Erros da API são exibidos pelo ErrorModal global (ver useRegisterAuth).
-      { onSuccess: () => goTo(5) },
+      {
+        onSuccess: (created: { id?: string } | undefined) => {
+          // Responsável: sem campo na API; fica no navegador para o Perfil da loja.
+          const responsible = v("nome").trim();
+          if (created?.id && responsible) {
+            localStorage.setItem(
+              `offline:${created.id}:responsible`,
+              JSON.stringify(responsible),
+            );
+          }
+          goTo(5);
+        },
+      },
     );
   };
 

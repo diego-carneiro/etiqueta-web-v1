@@ -33,6 +33,7 @@ import {
   type EmployeeRole,
 } from "@/lib/localStore";
 import { useLabels } from "@/api/hooks/useLabels";
+import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import { monthName } from "@/lib/labelInsights";
 import {
   C,
@@ -127,8 +128,10 @@ const inputClass = (hasError?: boolean) =>
 export default function EmployeesPage() {
   const PAGE_SIZE = 12;
   const [currentPage, setCurrentPage] = useState(1);
+  const sessionCompanyId = getSessionCompanyId() || undefined;
   const { data, isLoading, isError, error, refetch, isRefetching } =
     useEmployees({
+      params: { companyId: sessionCompanyId },
       paginationHeaders: {
         page: currentPage,
         pageSize: PAGE_SIZE,
@@ -165,6 +168,7 @@ export default function EmployeesPage() {
 
   // Equipe inteira, para conferir e-mail repetido (só com uma janela aberta).
   const { data: teamData } = useEmployees({
+    params: { companyId: sessionCompanyId },
     paginationHeaders: { page: 1, pageSize: 500 },
     enabled: createOpen || editOpen,
   });
@@ -208,7 +212,6 @@ export default function EmployeesPage() {
         role: e.role,
         isActive: false,
         offline: true,
-        serviceCenterId: "",
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [localVersion],

@@ -1,6 +1,12 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import {
+  useCompositions,
+  usePackageTypes,
+  useViscosities,
+} from "@/api/hooks/useMaintenanceItems";
+import { getNextChangePolicy } from "@/api/services/maintenanceItemsService";
 import { Loader2 } from "lucide-react";
 import { useAddLabelItems } from "@/api/hooks/useLabels";
 import { useEmployees } from "@/api/hooks/useEmployee";
@@ -42,6 +48,29 @@ const VISCOSITIES = ["0W-20", "5W-30", "5W-40", "10W-40", "15W-40", "20W-50"];
 const TYPES = ["Sintético", "Semissintético", "Mineral"];
 const PACKAGES = ["Litro", "Granel"];
 const INTERVALS = [5000, 7500, 10000];
+
+/** Compara textos de catálogo ignorando acentos, hífens e maiúsculas. */
+const norm = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+/** Valor escolhido, ou o equivalente no catálogo da API, ou o primeiro. */
+const pick = (options: readonly string[], value: string) =>
+  options.includes(value)
+    ? value
+    : (options.find((o) => norm(o) === norm(value)) ?? options[0] ?? value);
+
+/** "5W30" → "5W-30" (só na tela; o valor enviado é o do catálogo). */
+const viscosityText = (v: string) => v.replace(/^(\d+W)(\d+)$/i, "$1-$2");
+
+/** Ordena viscosidades pelo número: 0W20, 0W30, 5W30, 10W40... */
+const viscosityOrder = (v: string) => {
+  const m = /^(\d+)W-?(\d+)/i.exec(v);
+  return m ? Number(m[1]) * 1000 + Number(m[2]) : Number.MAX_SAFE_INTEGER;
+};
 const MONTHS = [6, 12];
 
 const legendStyle: CSSProperties = {
@@ -191,6 +220,57 @@ export default function AddLabel() {
   const [saved, setSaved] = useState(false);
   const { mutate: addLabelItems, isPending } = useAddLabelItems();
 
+  // ---------- Catálogos da API (GET /maintenanceItems/*) ----------
+  // Os chips usam os valores do backend (ex.: "5W30", "Semi-Sintético",
+  // "Embalado"); sem resposta da API, ficam as listas fixas da tela.
+  const { data: compositionsApi } = useCompositions();
+  const typeOptions = compositionsApi?.length
+    ? compositionsApi.map((c) => c.name)
+    : TYPES;
+  const finalType = pick(typeOptions, type);
+  const compositionId =
+    compositionsApi?.find((c) => c.name === finalType)?.id ?? null;
+  const { data: viscositiesApi } = useViscosities(compositionId);
+  const viscosityOptions = viscositiesApi?.length
+    ? [...viscositiesApi.map((v) => v.name)].sort(
+        (a, b) => viscosityOrder(a) - viscosityOrder(b),
+      )
+    : VISCOSITIES;
+  const finalViscosity = pick(viscosityOptions, viscosity);
+  const { data: packagesApi } = usePackageTypes();
+  const packageOptions = packagesApi?.length
+    ? packagesApi.map((p) => p.name)
+    : PACKAGES;
+  const finalPackage = pick(packageOptions, packageType);
+
+  // Política de troca de cada item (km mínimo/máximo aceito pelo backend).
+  const policyMileage = Number(state?.currentMileage) || 0;
+  const policyQueries = useQueries({
+    queries: NEW_LABEL_SERVICES.map((s) => {
+      const params = {
+        providedServiceId: s.id,
+        currentMileage: policyMileage,
+        ...(s.isOil ? { composition: finalType } : {}),
+      };
+      return {
+        queryKey: ["maintenanceItems", "nextChangePolicy", params],
+        queryFn: () => getNextChangePolicy(params),
+        staleTime: 30 * 60 * 1000,
+        enabled: !!state?.vehicleId,
+      };
+    }),
+  });
+  /** Intervalo escolhido, respeitando o mínimo/máximo do serviço na API. */
+  const intervalFor = (serviceId: number) => {
+    const index = NEW_LABEL_SERVICES.findIndex((s) => s.id === serviceId);
+    const policy = policyQueries[index]?.data;
+    if (!policy) return interval;
+    return Math.min(
+      Math.max(interval, policy.minNextChangeInKm),
+      policy.maxNextChangeInKm,
+    );
+  };
+
   if (!state?.vehicleId) {
     // A Nova etiqueta só existe a partir da tela do carro.
     return <Navigate to="/app/customer" replace />;
@@ -262,10 +342,10 @@ export default function AddLabel() {
         itemsApplied: selectedServices.map((s) => ({
           maintenanceType: s.id,
           brand: finalBrand,
-          type: s.isOil ? packageType : undefined,
-          composition: s.isOil ? type : undefined,
-          viscosity: s.isOil ? viscosity : undefined,
-          nextChangeInKm: kmValue + interval,
+          type: s.isOil ? finalPackage : undefined,
+          composition: s.isOil ? finalType : undefined,
+          viscosity: s.isOil ? finalViscosity : undefined,
+          nextChangeInKm: kmValue + intervalFor(s.id),
           nextChangeDate: nextDate.toISOString(),
         })),
       },
@@ -492,8 +572,9 @@ export default function AddLabel() {
             <ChipGroup
               id="visc-l"
               label="Viscosidade"
-              options={VISCOSITIES}
-              value={viscosity}
+              options={viscosityOptions}
+              value={finalViscosity}
+              render={viscosityText}
               onChange={(v) => {
                 setViscosity(v);
                 setSaved(false);
@@ -503,8 +584,8 @@ export default function AddLabel() {
             <ChipGroup
               id="tipo-l"
               label="Tipo"
-              options={TYPES}
-              value={type}
+              options={typeOptions}
+              value={finalType}
               onChange={(v) => {
                 setType(v);
                 setSaved(false);
@@ -513,8 +594,8 @@ export default function AddLabel() {
             <ChipGroup
               id="emb-l"
               label="Embalagem"
-              options={PACKAGES}
-              value={packageType}
+              options={packageOptions}
+              value={finalPackage}
               onChange={(v) => {
                 setPackageType(v);
                 setSaved(false);
@@ -713,13 +794,13 @@ export default function AddLabel() {
               }}
             >
               <PreviewCell label="Óleo">
-                {viscosity} {type.toLowerCase()}
+                {viscosityText(finalViscosity)} {finalType.toLowerCase()}
               </PreviewCell>
               <PreviewCell label="Km na troca" right>
                 {km ? formatKm(kmValue) : "—"} km
               </PreviewCell>
               <PreviewCell label="Próxima troca">
-                {km ? formatKm(kmValue + interval) : "—"} km
+                {km ? formatKm(kmValue + intervalFor(1)) : "—"} km
               </PreviewCell>
               <PreviewCell label="ou até" right>
                 {nextDate.toLocaleDateString("pt-BR")}

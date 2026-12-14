@@ -1,6 +1,6 @@
 /**
- * Versão MOCK TEST (branch `mock-test`): a aplicação roda 100% offline, com
- * dados fictícios. Ligada por padrão; para apontar de novo para a API real,
- * defina VITE_MOCK_API=false no ambiente do build.
+ * Branch `API-test`: a aplicação usa a API real por padrão (fullstack).
+ * A versão MOCK TEST (100% offline, dados fictícios) continua disponível:
+ * defina VITE_MOCK_API=true no ambiente do build para ligá-la.
  */
-export const MOCK_ENABLED = import.meta.env.VITE_MOCK_API !== "false";
+export const MOCK_ENABLED = import.meta.env.VITE_MOCK_API === "true";

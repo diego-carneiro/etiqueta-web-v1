@@ -5,6 +5,7 @@ import { useAdminLogin, useCompanyLogin } from "@/api/hooks/useLoginAuth";
 import type { LoginResponse } from "@/api/services/loginService";
 import { feedback } from "@/lib/feedback";
 import { loggedUser } from "@/lib/localStore";
+import { authStorage } from "@/api/authStorage";
 import { CheckIcon } from "@/components/webloja/ui";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -67,14 +68,29 @@ export default function LoginScreen({
       {
         onSuccess: (data: LoginResponse) => {
           if (
-            data?.approvalStatus === 0 &&
-            data?.approvalStatusDescription === "WaitingApproval"
+            !isAdmin &&
+            (data?.approvalStatus === 0 ||
+              data?.approvalStatusDescription === "WaitingApproval")
           ) {
+            // Cadastro em análise: sem sessão até a UnionX aprovar.
+            authStorage.clear();
             onWaitingApproval?.();
             return;
           }
+          if (!isAdmin && data?.approvalStatus === 2) {
+            authStorage.clear();
+            feedback.error({
+              title: "Cadastro não aprovado",
+              message:
+                "O cadastro desta loja não foi aprovado pela UnionX. Fale com o suporte.",
+            });
+            return;
+          }
           if (!isAdmin && data?.id) {
-            localStorage.setItem("companyId", data.id);
+            authStorage.setCompanyId(data.id);
+          } else if (isAdmin) {
+            // Sessão de admin não tem loja: evita herdar a de um login anterior.
+            authStorage.clearCompanyId();
           }
           loggedUser.set(data?.username ?? "");
           feedback.success({

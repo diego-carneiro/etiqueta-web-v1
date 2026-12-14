@@ -1,15 +1,20 @@
 import api from "../axios";
 
+/** Item de GET /companies (CompanyDTO; a listagem usa só estes campos). */
 export type Company = {
   id: string;
+  businessName?: string | null;
   legalName: string;
   tradeName: string;
   taxId: string;
   email: string;
   isActive: boolean;
+  /** ApprovalStatusEnum: 0 = aguardando, 1 = aprovada, 2 = rejeitada. */
   approvalStatus: number;
+  approvalStatusDescription?: string | null;
 };
 
+/** CompanyDTOCompanyPaginatedResult. */
 export type GetCompaniesResponse = {
   page: number;
   pageSize: number;
@@ -17,21 +22,47 @@ export type GetCompaniesResponse = {
   totalPages: number;
   verifiedCount: number;
   pendingCount: number;
+  rejectedCount?: number;
   data: Company[];
 };
 
+/** CompanyLabelSummaryDTO. */
 export type CompanyDashboardSummary = {
   companyId: string;
-  companyName: string;
+  companyName: string | null;
+  approvalStatus?: number;
+  approvalStatusDescription?: string | null;
+  createdAt?: string;
   labelCount: number;
-  lastLabelDate: string;
+  lastLabelDate: string | null;
 };
 
+/** CompanyDashboardDTO (GET /companies/dashboard). */
 export type CompaniesDashboardResponse = {
   totalLabelsInSystem: number;
   labelsGeneratedThisMonth: number;
   totalCompanies: number;
+  verifiedCompanies?: number;
+  pendingCompanies?: number;
+  rejectedCompanies?: number;
   companySummaries: CompanyDashboardSummary[];
+};
+
+/** CompanyLookupDTO (GET /companies/lookup?name=). */
+export type CompanyLookup = {
+  id: string;
+  name: string | null;
+  approvalStatus: number;
+  approvalStatusDescription: string | null;
+  createdAt: string;
+};
+
+/** CompanyStatusSummaryDTO (GET /companies/summary). */
+export type CompanyStatusSummary = {
+  verifiedCount: number;
+  pendingCount: number;
+  rejectedCount: number;
+  totalCount: number;
 };
 
 export const getCompanies = async (
@@ -93,6 +124,7 @@ export type CompanyProvidedService = {
   isActive?: boolean;
 };
 
+/** CompanyDTO (GET /companies/{companyId}). */
 export type CompanyDetails = {
   id: string;
   businessName: string | null;
@@ -101,13 +133,21 @@ export type CompanyDetails = {
   taxId: string | null;
   email: string | null;
   isActive: boolean;
+  approvalStatus?: number;
+  approvalStatusDescription?: string | null;
   socialMedia: string | null;
   websiteUrl: string | null;
+  termsOfUseAccepted?: boolean;
+  termsOfUseAcceptedAt?: string | null;
+  termsOfUseFileUrl?: string | null;
   address: CompanyAddress | null;
   phoneNumbers: CompanyPhone[] | null;
   companyProvidedServices: CompanyProvidedService[] | null;
   openingHours: CompanyOpeningHour[] | null;
-  /** Data de adesão (cadastro) da loja. */
+  /**
+   * Data de adesão (cadastro) da loja. O CompanyDTO não tem `createdAt`:
+   * usa o aceite dos Termos de uso (feito no cadastro) como data de adesão.
+   */
   createdAt?: string | null;
 };
 
@@ -117,6 +157,7 @@ export type CompanyDetails = {
  */
 export type CompanyUpdateParams = {
   businessName?: string;
+  legalName?: string;
   tradeName?: string;
   email?: string;
   socialMedia?: string;
@@ -136,8 +177,24 @@ export const getCompanyById = async (
   companyId: string,
 ): Promise<CompanyDetails> => {
   const response = await api.get(`/companies/${companyId}`);
-  return response.data;
+  const company = response.data as CompanyDetails;
+  return {
+    ...company,
+    createdAt: company.createdAt ?? company.termsOfUseAcceptedAt ?? null,
+  };
 };
+
+/** Busca lojas pelo nome (id, nome, status e data de cadastro). */
+export const lookupCompanies = async (name: string): Promise<CompanyLookup[]> => {
+  const response = await api.get("/companies/lookup", { params: { name } });
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const getCompanyStatusSummary =
+  async (): Promise<CompanyStatusSummary> => {
+    const { data } = await api.get("/companies/summary");
+    return data;
+  };
 
 export const updateCompany = async (
   companyId: string,

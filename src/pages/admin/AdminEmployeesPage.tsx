@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { useEmployees } from "@/api/hooks/useEmployee";
 import { listEmployees, type Employee } from "@/api/services/employeeService";
+import { lookupCompanies } from "@/api/services/companiesService";
 import { SearchRouteInput } from "@/components/ui/input/search-route-input";
 import ErrorState from "@/components/ErrorState";
 import { feedback } from "@/lib/feedback";
@@ -65,6 +66,19 @@ export default function AdminEmployeesPage() {
 
     if (!trimmedName && !trimmedStore) {
       return Promise.resolve<Employee[]>([]);
+    }
+
+    // Loja: GET /companies/lookup encontra os ids pelo nome e a listagem de
+    // funcionários é filtrada por CompanyId (o Swagger não filtra por nome da loja).
+    if (trimmedStore) {
+      return lookupCompanies(trimmedStore).then((companies) =>
+        companies.length === 0
+          ? []
+          : listEmployees({
+              name: trimmedName || undefined,
+              companyIds: companies.slice(0, 10).map((c) => c.id),
+            }),
+      );
     }
 
     return listEmployees({

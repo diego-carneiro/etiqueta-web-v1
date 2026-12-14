@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useVehicleByPlate } from "@/api/hooks/useCars";
-import { getCustomerById } from "@/api/services/customerService";
+import {
+  getCustomerById,
+  lookupCustomerByPlate,
+} from "@/api/services/customerService";
 import type { LabelsRecord } from "@/api/services/labelsService";
 import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import ErrorState from "@/components/ErrorState";
@@ -52,11 +55,24 @@ export default function CustomerInfos() {
     refetch,
     isRefetching,
   } = useVehicleByPlate(plate);
+  // Motorista: GET /customers/lookup (rota da loja, pela placa); se não
+  // responder, tenta GET /customers/{id}.
   const { data: owner } = useQuery({
-    queryKey: ["customer", vehicle?.customerId],
-    queryFn: () => getCustomerById(vehicle?.customerId as string),
-    enabled: !!vehicle?.customerId,
+    queryKey: ["customerOwner", vehicle?.licensePlate, vehicle?.customerId],
+    queryFn: async () => {
+      try {
+        const found = await lookupCustomerByPlate(vehicle?.licensePlate as string);
+        if (found?.name) return { name: found.name };
+      } catch {
+        // segue para a busca pelo id
+      }
+      if (!vehicle?.customerId) return null;
+      const customer = await getCustomerById(vehicle.customerId);
+      return { name: customer.name };
+    },
+    enabled: !!vehicle?.licensePlate,
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
   const [otherPlate, setOtherPlate] = useState("");

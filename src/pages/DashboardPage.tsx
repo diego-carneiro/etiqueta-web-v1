@@ -71,7 +71,12 @@ export default function DashboardPage() {
     { paginationHeaders: { page: 1, pageSize: 5000 } },
   );
 
+  // Totais pelo `totalCount` da API (não dependem do tamanho da página).
   const now = new Date();
+  const { data: monthData } = useLabels({
+    params: { month: now.getMonth() + 1, year: now.getFullYear() },
+    paginationHeaders: { page: 1, pageSize: 1 },
+  });
   const storeName = company?.tradeName || company?.legalName || "Sua loja";
   const today = capitalize(
     now.toLocaleDateString("pt-BR", {
@@ -119,15 +124,15 @@ export default function DashboardPage() {
       .slice(0, 5);
 
     return {
-      total: labels.length,
-      month: thisMonth.length,
+      total: data?.totalCount ?? labels.length,
+      month: monthData?.totalCount ?? thisMonth.length,
       returnRate,
       dueIn30,
       upcoming: upcoming.slice(0, 5),
       todayLabels,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, monthData]);
 
   const info = useVehiclesInfo(stats.upcoming.map((u) => u.label.vehicleId));
 

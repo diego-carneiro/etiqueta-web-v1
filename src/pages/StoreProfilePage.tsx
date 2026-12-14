@@ -290,6 +290,7 @@ export default function StoreProfilePage() {
     updateCompany.mutate({
       tradeName: form.tradeName.trim(),
       businessName: form.legalName.trim(),
+      legalName: form.legalName.trim(),
       email: form.email.trim(),
       socialMedia: form.socialMedia.trim(),
       websiteUrl: form.websiteUrl.trim(),

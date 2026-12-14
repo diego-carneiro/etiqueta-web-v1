@@ -422,7 +422,16 @@ const adminPanel: Handler = (req) => {
 // ---------------------------------------------------------------------------
 
 const listCustomersPaged: Handler = (req) => {
-  const customers = [...getDb().customers].sort((a, b) => a.name.localeCompare(b.name));
+  const q = req.query;
+  const name = q.Name ?? q.name;
+  const plate = q.LicensePlate ?? q.licensePlate;
+  const customers = [...getDb().customers]
+    .filter(
+      (c) =>
+        (!name || contains(c.name, name)) &&
+        (!plate || c.vehicles.some((v) => contains(v.licensePlate, plate))),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
   return ok({
     ...paginate(customers, req),
     approvedCount: customers.filter((c) => c.approvalStatus === 1).length,
@@ -505,14 +514,16 @@ const publicEmployee = (e: MockEmployee) => ({
   id: e.id,
   name: e.name,
   email: e.email,
-  role: e.role,
+  companyId: e.companyId,
   companyName: e.companyName,
-  serviceCenterId: e.serviceCenterId,
   isActive: e.isActive,
+  hasProfilePhoto: false,
 });
 
 function visibleEmployees(req: MockRequest) {
-  const companyId = scopeCompanyId(req) ?? (req.query.serviceCenterId as string | undefined);
+  const companyId =
+    scopeCompanyId(req) ??
+    ((req.query.companyId ?? req.query.serviceCenterId) as string | undefined);
   return getDb()
     .employees.filter((e) => e.isActive && (!companyId || e.companyId === companyId))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -642,7 +653,7 @@ function buildItems(labelId: string, createdAt: string, mileage: number, items: 
 function touchVehicle(vehicleId: string, mileage: number, date: string) {
   const vehicle = allVehicles().find((v) => v.id === vehicleId);
   if (!vehicle) return;
-  vehicle.currentMileage = Math.max(vehicle.currentMileage, mileage);
+  vehicle.currentMileage = Math.max(vehicle.currentMileage ?? 0, mileage);
   vehicle.lastEvaluationDate = date;
   vehicle.lastEvaluationMileage = mileage;
 }
@@ -893,6 +904,20 @@ route("GET", "/admins/panel", adminPanel);
 // Lojas
 route("GET", "/companies/dashboard", companiesDashboard);
 route("GET", "/companies", listCompanies);
+route("GET", "/companies/lookup", (req) =>
+  ok(
+    getDb()
+      .companies.filter((c) => contains(c.tradeName, req.query.name))
+      .map((c) => ({
+        id: c.id,
+        name: c.tradeName,
+        approvalStatus: c.approvalStatus,
+        approvalStatusDescription:
+          ["WaitingApproval", "Approved", "Rejected"][c.approvalStatus] ?? null,
+        createdAt: c.createdAt,
+      })),
+  ),
+);
 route("POST", "/companies/:id/approve", approveCompany);
 route("GET", "/companies/:id", getCompany);
 route("PUT", "/companies/:id", updateCompany);

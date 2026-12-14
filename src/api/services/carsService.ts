@@ -1,15 +1,17 @@
 import api from "../axios";
 import type { LabelsRecord } from "./labelsService";
 
+/** VehicleCreateDTO (o dono vai no header `customerId`). */
 export type VehicleParams = {
+  customerId: string;
   licensePlate: string;
   brand: string;
   model: string;
   year: number;
-  currentMileage: number;
   isMain: boolean;
 };
 
+/** VehicleDTO do Swagger. */
 export type Vehicle = {
   id: string;
   customerId?: string;
@@ -20,18 +22,33 @@ export type Vehicle = {
   /** Combustível e cor: ainda sem campo na API (só no MOCK TEST). */
   fuel?: string | null;
   color?: string | null;
-  currentMileage: number;
+  currentMileage: number | null;
   isMain: boolean;
   createdAt: string;
   approvalStatus?: number;
-  approvalStatusDescription?: string;
+  approvalStatusDescription?: string | null;
+  approvedByEmployeeId?: string | null;
+  approvalDate?: string | null;
+  lastEvaluationDate?: string | null;
+  lastEvaluationMileage?: number | null;
   /** Etiquetas do carro (mais recente primeiro). */
   labels?: LabelsRecord[];
 };
 
-export const createVehicle = async (params: VehicleParams) => {
-  const response = await api.post("/vehicles", params);
+export const createVehicle = async ({ customerId, ...params }: VehicleParams) => {
+  const response = await api.post("/vehicles", params, {
+    headers: { customerId },
+  });
   return response.data;
+};
+
+/** VehicleLookupDTO: dados básicos do carro pela placa. */
+export const lookupVehicleByPlate = async (licensePlate: string) => {
+  const { data } = await api.get("/vehicles/lookup", { params: { licensePlate } });
+  return data as Pick<
+    Vehicle,
+    "id" | "licensePlate" | "brand" | "model" | "year" | "currentMileage"
+  >;
 };
 
 export const getVehicleById = async (vehicleId: string): Promise<Vehicle> => {

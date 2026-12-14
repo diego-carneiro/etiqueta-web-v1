@@ -17,14 +17,15 @@ export interface PatchEmployeeDTO {
   password?: string;
 }
 
+/** EmployeeDTO do Swagger. A função (Gerente/Trocador) não existe na API. */
 export interface Employee {
   id: string;
+  companyId?: string;
+  companyName?: string | null;
   name: string;
   email: string;
-  role: number;
-  companyName?: string;
-  serviceCenterId: string;
   isActive: boolean;
+  hasProfilePhoto?: boolean;
 }
 
 export type PaginatedEmployeeResponse = PaginatedResponse<Employee>;
@@ -34,13 +35,18 @@ export interface GetEmployeesPaginationHeaders {
   pageSize: number;
 }
 
+/** Filtros de GET /employees, conforme o Swagger. */
 export interface GetEmployeesParams {
   name?: string;
-  serviceCenterId?: string;
+  taxId?: string;
+  companyId?: string;
+  isActive?: boolean;
 }
 
 export interface ListEmployeesParams {
   name?: string;
+  /** Lojas (ids) para filtrar; vazio = todas. */
+  companyIds?: string[];
 }
 
 export const createEmployee = async (
@@ -54,7 +60,11 @@ export const getEmployees = async (
   paginationHeaders?: GetEmployeesPaginationHeaders,
 ): Promise<PaginatedEmployeeResponse> => {
   const response = await api.get("/employees", {
-    params,
+    params: Object.fromEntries(
+      Object.entries(params).filter(
+        ([, value]) => value !== undefined && value !== "",
+      ),
+    ),
     headers: {
       ...(paginationHeaders?.page !== undefined
         ? { page: String(paginationHeaders.page) }
@@ -68,33 +78,26 @@ export const getEmployees = async (
   return response.data;
 };
 
-function normalizeListResponse<T>(responseData: unknown): T[] {
-  if (Array.isArray(responseData)) {
-    return responseData as T[];
-  }
-
-  if (
-    responseData &&
-    typeof responseData === "object" &&
-    "data" in responseData &&
-    Array.isArray((responseData as { data?: unknown }).data)
-  ) {
-    return (responseData as { data: T[] }).data;
-  }
-
-  return [];
-}
-
+/**
+ * Busca de funcionários com dados completos (nome, e-mail e loja).
+ * `GET /employees/list` devolve só `{ id, name }` (EmployeeListResultDTO), por
+ * isso a busca usa a listagem paginada com filtros.
+ */
 export const listEmployees = async ({
   name,
+  companyIds,
 }: ListEmployeesParams): Promise<Employee[]> => {
-  const response = await api.get("/employees/list", {
-    params: {
-      ...(name ? { name } : {}),
-    },
-  });
-
-  return normalizeListResponse<Employee>(response.data);
+  const pageHeaders = { page: 1, pageSize: 100 };
+  if (companyIds && companyIds.length > 0) {
+    const pages = await Promise.all(
+      companyIds.map((companyId) =>
+        getEmployees({ name, companyId }, pageHeaders),
+      ),
+    );
+    return pages.flatMap((p) => p.data ?? []);
+  }
+  const page = await getEmployees({ name }, pageHeaders);
+  return page.data ?? [];
 };
 
 export const updateEmployee = async (
