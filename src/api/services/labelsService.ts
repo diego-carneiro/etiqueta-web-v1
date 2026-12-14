@@ -1,7 +1,9 @@
 import api from "../axios";
 import { authStorage } from "../authStorage";
-import { MOCK_ENABLED } from "@/mock";
-import type { PaginatedResponse } from "../types/paginated-response";
+import {
+  clampPageSize,
+  type PaginatedResponse,
+} from "../types/paginated-response";
 
 export interface Label {
   id: string;
@@ -34,7 +36,8 @@ export interface CreateLabelParams {
  * - `maintenanceType`: serviço (MaintenanceItemTypeEnum, ver src/lib/maintenanceServices.ts).
  * - `type`: tipo de embalagem, texto livre (ex.: "Embalado", "Granel").
  * - `nextChangeInKm`: km ABSOLUTO do hodômetro, não um intervalo.
- * - Não existe `nextChangeDate`: o backend calcula a próxima data sozinho.
+ * - `nextChangeDate`: opcional. Sem ela, o backend calcula a data pela
+ *   política de manutenção (`intervalMonths`).
  */
 export interface LabelItemInput {
   maintenanceType: number;
@@ -46,8 +49,7 @@ export interface LabelItemInput {
   nextChangeInKm: number;
   /**
    * Data da próxima troca escolhida na Nova etiqueta ("ou em 6/12 meses").
-   * Sem campo no LabelItemCreateDTO: NÃO é enviada para a API (o backend
-   * calcula `nextChangeDate` sozinho). Usada só pela versão MOCK TEST.
+   * Opcional no LabelItemCreateDTO: se não for enviada, o backend calcula.
    */
   nextChangeDate?: string;
 }
@@ -127,7 +129,16 @@ export interface LabelsParams {
   dateTo?: string;
   month?: number;
   year?: number;
+  /** Ordenação (valores conforme o Swagger). */
+  sortBy?: string;
+  sortDirection?: "asc" | "desc";
 }
+
+/** Mais recentes primeiro. */
+export const RECENT_SORT: LabelsParams = {
+  sortBy: "CreatedAt",
+  sortDirection: "desc",
+};
 
 export interface LabelsPaginationHeaders {
   page?: number;
@@ -151,6 +162,7 @@ const toItemCreateDTO = ({
   viscosity,
   type,
   nextChangeInKm,
+  nextChangeDate,
 }: LabelItemInput) => ({
   maintenanceType,
   brand,
@@ -159,11 +171,11 @@ const toItemCreateDTO = ({
   viscosity: viscosity || null,
   type: type || null,
   nextChangeInKm,
+  // Opcional: sem data, o backend calcula pela política de manutenção.
+  ...(nextChangeDate ? { nextChangeDate } : {}),
 });
 
-/** Na versão MOCK TEST a data escolhida segue junto (o mock a usa). */
-const itemsPayload = (items: LabelItemInput[]) =>
-  MOCK_ENABLED ? items : items.map(toItemCreateDTO);
+const itemsPayload = (items: LabelItemInput[]) => items.map(toItemCreateDTO);
 
 export const addLabelItems = async ({
   vehicleId,
@@ -251,7 +263,7 @@ const pageHeaders = (paginationHeaders?: LabelsPaginationHeaders) => ({
     ? { page: String(paginationHeaders.page) }
     : {}),
   ...(paginationHeaders?.pageSize !== undefined
-    ? { pageSize: String(paginationHeaders.pageSize) }
+    ? { pageSize: String(clampPageSize(paginationHeaders.pageSize)) }
     : {}),
 });
 
@@ -261,14 +273,7 @@ export const getLabels = async (
 ): Promise<PaginatedResponse<LabelsRecord>> => {
   const response = await api.get("/labels", {
     params: scoped(params),
-    headers: {
-      ...(paginationHeaders?.page !== undefined
-        ? { page: String(paginationHeaders.page) }
-        : {}),
-      ...(paginationHeaders?.pageSize !== undefined
-        ? { pageSize: String(paginationHeaders.pageSize) }
-        : {}),
-    },
+    headers: pageHeaders(paginationHeaders),
   });
 
   return response.data;

@@ -1,4 +1,5 @@
 import api from "../axios";
+import { clampPageSize } from "../types/paginated-response";
 
 /** Item de GET /companies (CompanyDTO; a listagem usa só estes campos). */
 export type Company = {
@@ -72,7 +73,7 @@ export const getCompanies = async (
   const response = await api.get("/companies", {
     headers: {
       page: String(page),
-      pageSize: String(pageSize),
+      pageSize: String(clampPageSize(pageSize)),
     },
   });
   return response.data;
@@ -145,8 +146,8 @@ export type CompanyDetails = {
   companyProvidedServices: CompanyProvidedService[] | null;
   openingHours: CompanyOpeningHour[] | null;
   /**
-   * Data de adesão (cadastro) da loja. O CompanyDTO não tem `createdAt`:
-   * usa o aceite dos Termos de uso (feito no cadastro) como data de adesão.
+   * Data de adesão (cadastro) da loja (CompanyDTO.createdAt). Enquanto a API
+   * não devolver, usa o aceite dos Termos de uso (feito no cadastro).
    */
   createdAt?: string | null;
 };

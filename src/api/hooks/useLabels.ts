@@ -6,6 +6,7 @@ import {
   getLabelsByEmployeeId,
   getLabels,
   getLabelCanEdit,
+  getLabelsTotal,
   updateLabel,
   type AddLabelItemsParams,
   type UpdateLabelParams,
@@ -93,3 +94,12 @@ export const useUpdateLabel = () => {
     },
   });
 };
+
+/** Quantidade de etiquetas com os filtros (GET /labels/total), sem paginar. */
+export const labelsTotalQuery = (params: LabelsParams = {}) => ({
+  queryKey: ["labels", "total", params],
+  queryFn: () => getLabelsTotal(params),
+});
+
+export const useLabelsTotal = (params: LabelsParams = {}, enabled = true) =>
+  useQuery({ ...labelsTotalQuery(params), enabled });

@@ -1,10 +1,12 @@
 /**
- * Dados da Web Loja que AINDA NÃO TÊM BACKEND (modo offline).
+ * Dados da Web Loja que NÃO EXISTEM NO BACKEND.
  *
- * Ficam salvos só no navegador (localStorage), separados por loja. Quando a
- * API ganhar os campos, troque estas funções pelas chamadas reais:
+ * Ficam salvos só no navegador (localStorage), separados por loja.
+ * Retorno do backend (14/12/2026): função do funcionário e responsável da
+ * loja NÃO vão ser adicionados à API (só existem login da loja e login do
+ * funcionário, sem subtipos; a loja não guarda dados de pessoa).
  * - Função do funcionário (Gerente / Trocador)
- * - Funcionários desativados (a API não devolve inativos para a loja)
+ * - Funcionários desativados (se a API passar a devolver inativos, sai daqui)
  * - Responsável da loja (Perfil da loja)
  * - Nome de quem está logado (menu "Logado como ...")
  * - Buscas recentes de placa (tela Buscar placa)

@@ -67,7 +67,8 @@ const scopeCompanyId = (req: MockRequest) =>
 
 function paginate<T>(items: T[], req: MockRequest) {
   const page = Math.max(1, Number(req.headers.page) || 1);
-  const pageSize = Math.max(1, Number(req.headers.pagesize) || 10);
+  // Como a API real: no máximo 100 por página.
+  const pageSize = Math.min(100, Math.max(1, Number(req.headers.pagesize) || 10));
   const totalCount = items.length;
   return {
     page,
@@ -1005,6 +1006,9 @@ route("DELETE", "/employees/:id", deleteEmployee);
 
 // Etiquetas
 route("GET", "/labels/history/:id", labelsByEmployee);
+route("GET", "/labels/total", (req) =>
+  ok((listLabels({ ...req, headers: { ...req.headers, pagesize: "1" } }).data as { totalCount: number }).totalCount),
+);
 route("GET", "/labels/:id/canEdit", canEditLabel);
 route("GET", "/labels", listLabels);
 route("POST", "/labels", createLabel);

@@ -1,5 +1,8 @@
 import api from "../axios";
-import type { PaginatedResponse } from "../types/paginated-response";
+import {
+  clampPageSize,
+  type PaginatedResponse,
+} from "../types/paginated-response";
 
 export interface CreateEmployeeDTO {
   name: string;
@@ -70,7 +73,7 @@ export const getEmployees = async (
         ? { page: String(paginationHeaders.page) }
         : {}),
       ...(paginationHeaders?.pageSize !== undefined
-        ? { pageSize: String(paginationHeaders.pageSize) }
+        ? { pageSize: String(clampPageSize(paginationHeaders.pageSize)) }
         : {}),
     },
   });

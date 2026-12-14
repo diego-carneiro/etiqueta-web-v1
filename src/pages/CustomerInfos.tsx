@@ -233,7 +233,7 @@ export default function CustomerInfos() {
   const title = [vehicle.brand, vehicle.model].filter(Boolean).join(" ");
   const details = [
     vehicle.year,
-    vehicle.fuel,
+    vehicle.fuelType,
     vehicle.color,
     owner?.name ? `Motorista: ${owner.name}` : null,
   ]

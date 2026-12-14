@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useLabels } from "@/api/hooks/useLabels";
+import { useLabels, useLabelsTotal } from "@/api/hooks/useLabels";
+import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import { useEmployees } from "@/api/hooks/useEmployee";
 import type { LabelsRecord } from "@/api/services/labelsService";
 import ErrorState from "@/components/ErrorState";
@@ -71,12 +72,13 @@ export default function LogsPage() {
   }, [plateInput]);
 
   const now = new Date();
-  const { data: monthData } = useLabels({
-    params: { month: now.getMonth() + 1, year: now.getFullYear() },
-    paginationHeaders: { page: 1, pageSize: 1 },
+  const { data: monthTotal } = useLabelsTotal({
+    month: now.getMonth() + 1,
+    year: now.getFullYear(),
   });
   const { data: employeesData } = useEmployees({
-    paginationHeaders: { page: 1, pageSize: 500 },
+    params: { companyId: getSessionCompanyId() || undefined },
+    paginationHeaders: { page: 1, pageSize: 100 },
   });
   const employees = employeesData?.data ?? [];
 
@@ -95,7 +97,6 @@ export default function LogsPage() {
   const totalPages = data?.totalPages ?? 0;
   const info = useVehiclesInfo(rows.map((r) => r.vehicleId));
 
-  const monthTotal = monthData?.totalCount;
 
   return (
     <div className="wl-page">

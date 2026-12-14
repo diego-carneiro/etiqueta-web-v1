@@ -1,5 +1,8 @@
 import api from "../axios";
-import type { PaginatedResponse } from "../types/paginated-response";
+import {
+  clampPageSize,
+  type PaginatedResponse,
+} from "../types/paginated-response";
 
 /** VehicleDTO do Swagger (sem as etiquetas). */
 export interface CustomerVehicle {
@@ -9,8 +12,8 @@ export interface CustomerVehicle {
   brand: string;
   model: string;
   year: number;
-  /** Combustível e cor: ainda sem campo na API (só no MOCK TEST). */
-  fuel?: string | null;
+  /** Combustível e cor do carro (VehicleDTO.fuelType e color). */
+  fuelType?: string | null;
   color?: string | null;
   currentMileage: number | null;
   approvalStatus: number;
@@ -115,7 +118,7 @@ export const getCustomerData = async ({
       ...(taxId ? { TaxId: taxId } : {}),
       ...(licensePlate ? { LicensePlate: licensePlate } : {}),
     },
-    headers: { page: String(page), pageSize: String(pageSize) },
+    headers: { page: String(page), pageSize: String(clampPageSize(pageSize)) },
   });
 
   return response.data;

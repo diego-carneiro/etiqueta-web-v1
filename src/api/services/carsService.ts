@@ -19,8 +19,8 @@ export type Vehicle = {
   brand: string;
   model: string;
   year: number;
-  /** Combustível e cor: ainda sem campo na API (só no MOCK TEST). */
-  fuel?: string | null;
+  /** Combustível e cor do carro (VehicleDTO.fuelType e color). */
+  fuelType?: string | null;
   color?: string | null;
   currentMileage: number | null;
   isMain: boolean;

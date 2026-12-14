@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { useLabels } from "@/api/hooks/useLabels";
+import { useLabels, useLabelsTotal } from "@/api/hooks/useLabels";
+import { RECENT_SORT } from "@/api/services/labelsService";
 import { useMyCompany } from "@/api/hooks/useCompanies";
 import type { LabelsRecord } from "@/api/services/labelsService";
 import ErrorState from "@/components/ErrorState";
@@ -67,15 +68,21 @@ function dueChip(days: number) {
 /** Painel da loja (Correções V1). */
 export default function DashboardPage() {
   const { data: company } = useMyCompany();
+  // A API devolve no máximo 100 por página: as listas (hoje, próximas trocas,
+  // taxa de retorno) usam as 100 etiquetas mais recentes; os totais vêm de
+  // GET /labels/total.
   const { data, isLoading, isError, error, refetch, isRefetching } = useLabels(
-    { paginationHeaders: { page: 1, pageSize: 5000 } },
+    {
+      params: RECENT_SORT,
+      paginationHeaders: { page: 1, pageSize: 100 },
+    },
   );
 
-  // Totais pelo `totalCount` da API (não dependem do tamanho da página).
   const now = new Date();
-  const { data: monthData } = useLabels({
-    params: { month: now.getMonth() + 1, year: now.getFullYear() },
-    paginationHeaders: { page: 1, pageSize: 1 },
+  const { data: totalAll } = useLabelsTotal();
+  const { data: totalMonth } = useLabelsTotal({
+    month: now.getMonth() + 1,
+    year: now.getFullYear(),
   });
   const storeName = company?.tradeName || company?.legalName || "Sua loja";
   const today = capitalize(
@@ -124,15 +131,15 @@ export default function DashboardPage() {
       .slice(0, 5);
 
     return {
-      total: data?.totalCount ?? labels.length,
-      month: monthData?.totalCount ?? thisMonth.length,
+      total: totalAll ?? data?.totalCount ?? labels.length,
+      month: totalMonth ?? thisMonth.length,
       returnRate,
       dueIn30,
       upcoming: upcoming.slice(0, 5),
       todayLabels,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, monthData]);
+  }, [data, totalAll, totalMonth]);
 
   const info = useVehiclesInfo(stats.upcoming.map((u) => u.label.vehicleId));
 

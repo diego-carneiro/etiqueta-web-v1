@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { usePayments } from "@/api/hooks/usePayments";
-import { useLabels } from "@/api/hooks/useLabels";
+import { useQueries } from "@tanstack/react-query";
+import { labelsTotalQuery, useLabelsTotal } from "@/api/hooks/useLabels";
 import { useMyCompany } from "@/api/hooks/useCompanies";
 import type { Payment } from "@/api/services/paymentsService";
 import ErrorState from "@/components/ErrorState";
 import {
   capitalize,
   formatDate,
-  isSameMonth,
   monthName,
 } from "@/lib/labelInsights";
 import {
@@ -72,14 +72,30 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export default function PaymentsPage() {
   const { data: company } = useMyCompany();
   const { data, isLoading, isError, error, refetch, isRefetching } =
-    usePayments({}, 1, 60);
-  const { data: labelsData } = useLabels({
-    paginationHeaders: { page: 1, pageSize: 5000 },
-  });
+    usePayments({}, 1, 50);
 
   const now = new Date();
   const joinedAt = company?.createdAt ? new Date(company.createdAt) : null;
-  const labels = labelsData?.data;
+
+  // Etiquetas de cada mês faturado: GET /labels/total por mês (sem paginar).
+  const refMonths = (data?.data ?? []).map((p) => new Date(p.createdAt));
+  const monthTotals = useQueries({
+    queries: refMonths.map((ref) =>
+      labelsTotalQuery({ month: ref.getMonth() + 1, year: ref.getFullYear() }),
+    ),
+  });
+  const totalsKey = monthTotals.map((q) => q.data ?? "").join(",");
+  const countFor = (ref: Date) => {
+    const i = refMonths.findIndex(
+      (d) =>
+        d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth(),
+    );
+    return i >= 0 ? (monthTotals[i]?.data ?? null) : null;
+  };
+  const { data: currentTotal } = useLabelsTotal({
+    month: now.getMonth() + 1,
+    year: now.getFullYear(),
+  });
 
   const invoices = useMemo(() => {
     const list = [...(data?.data ?? [])].sort((a, b) =>
@@ -100,19 +116,15 @@ export default function PaymentsPage() {
         month: `${capitalize(monthName(ref))} de ${ref.getFullYear()}`,
         shortMonth: capitalize(monthName(ref)),
         period: `${pad(startDay)}/${pad(month)} a ${pad(lastDay.getDate())}/${pad(month)}`,
-        count: labels
-          ? labels.filter((l) => isSameMonth(l.createdAt, ref)).length
-          : null,
+        count: countFor(ref),
         due: dueDateOf(p),
         status: statusOf(p),
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, labels, company?.createdAt]);
+  }, [data, totalsKey, company?.createdAt]);
 
-  const currentCount = labels
-    ? labels.filter((l) => isSameMonth(l.createdAt, now)).length
-    : null;
+  const currentCount = currentTotal ?? null;
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const open = invoices.find((i) => i.payment.status === 1);
   const overdue = invoices.filter((i) => i.payment.status === 3);

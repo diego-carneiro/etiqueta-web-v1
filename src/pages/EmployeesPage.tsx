@@ -32,7 +32,8 @@ import {
   employeeRoles,
   type EmployeeRole,
 } from "@/lib/localStore";
-import { useLabels } from "@/api/hooks/useLabels";
+import { useQueries } from "@tanstack/react-query";
+import { labelsTotalQuery } from "@/api/hooks/useLabels";
 import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import { monthName } from "@/lib/labelInsights";
 import {
@@ -126,7 +127,8 @@ const inputClass = (hasError?: boolean) =>
   `mt-1 bg-white ${hasError ? "border-red-500 focus-visible:ring-red-500/40" : ""}`;
 
 export default function EmployeesPage() {
-  const PAGE_SIZE = 12;
+  // Tamanhos de página aceitos pela API: 5, 10, 50 ou 100.
+  const PAGE_SIZE = 10;
   const [currentPage, setCurrentPage] = useState(1);
   const sessionCompanyId = getSessionCompanyId() || undefined;
   const { data, isLoading, isError, error, refetch, isRefetching } =
@@ -141,19 +143,22 @@ export default function EmployeesPage() {
   const patchEmployee = usePatchEmployee();
   const deleteEmployee = useDeleteEmployee();
 
-  // Etiquetas do mês por funcionário (cartões).
+  // Etiquetas do mês por funcionário (cartões): GET /labels/total por
+  // funcionário da página, sem baixar a lista de etiquetas.
   const now = new Date();
-  const { data: monthLabels } = useLabels({
-    params: { month: now.getMonth() + 1, year: now.getFullYear() },
-    paginationHeaders: { page: 1, pageSize: 5000 },
+  const pageEmployeeIds = (data?.data ?? []).map((e) => e.id);
+  const monthTotals = useQueries({
+    queries: pageEmployeeIds.map((employeeId) =>
+      labelsTotalQuery({
+        employeeId,
+        month: now.getMonth() + 1,
+        year: now.getFullYear(),
+      }),
+    ),
   });
-  const monthCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    (monthLabels?.data ?? []).forEach((l) =>
-      counts.set(l.employeeId, (counts.get(l.employeeId) ?? 0) + 1),
-    );
-    return counts;
-  }, [monthLabels]);
+  const monthCounts = new Map<string, number>(
+    pageEmployeeIds.map((id, i) => [id, monthTotals[i]?.data ?? 0]),
+  );
 
   // ---------- Janelas ----------
   const [createOpen, setCreateOpen] = useState(false);
@@ -169,7 +174,7 @@ export default function EmployeesPage() {
   // Equipe inteira, para conferir e-mail repetido (só com uma janela aberta).
   const { data: teamData } = useEmployees({
     params: { companyId: sessionCompanyId },
-    paginationHeaders: { page: 1, pageSize: 500 },
+    paginationHeaders: { page: 1, pageSize: 100 },
     enabled: createOpen || editOpen,
   });
   const team = teamData?.data ?? [];

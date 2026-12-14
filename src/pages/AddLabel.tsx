@@ -10,7 +10,7 @@ import { getNextChangePolicy } from "@/api/services/maintenanceItemsService";
 import { Loader2 } from "lucide-react";
 import { useAddLabelItems } from "@/api/hooks/useLabels";
 import { useEmployees } from "@/api/hooks/useEmployee";
-import { useMyCompany } from "@/api/hooks/useCompanies";
+import { getSessionCompanyId, useMyCompany } from "@/api/hooks/useCompanies";
 import { NEW_LABEL_SERVICES } from "@/lib/maintenanceServices";
 import {
   deactivatedEmployees,
@@ -182,7 +182,8 @@ export default function AddLabel() {
   const [saveError, setSaveError] = useState("");
 
   const { data: employeesData } = useEmployees({
-    paginationHeaders: { page: 1, pageSize: 500 },
+    params: { companyId: getSessionCompanyId() || undefined },
+    paginationHeaders: { page: 1, pageSize: 100 },
   });
   const activeEmployees = useMemo(() => {
     const deactivated = new Set(deactivatedEmployees.list().map((e) => e.id));
