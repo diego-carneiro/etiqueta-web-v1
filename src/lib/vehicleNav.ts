@@ -14,6 +14,8 @@ export function buildNewLabelState(vehicle: Vehicle) {
     lastChangeDate: lastLabel?.createdAt ?? null,
     licensePlate: vehicle.licensePlate,
     vehicleName: [vehicle.brand, vehicle.model].filter(Boolean).join(" "),
+    /** Só carro aprovado abre a Nova etiqueta (passo 1 = Aprovar cliente). */
+    approvalStatus: vehicle.approvalStatus ?? 1,
   };
 }
 

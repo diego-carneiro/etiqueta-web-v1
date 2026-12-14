@@ -43,6 +43,11 @@ export interface Customer {
   isActive: boolean;
   approvalStatus: number;
   approvalStatusDescription: string;
+  /**
+   * CPF do motorista (Customer.taxId): só 11 dígitos; CNPJ é rejeitado. O
+   * backend não valida o dígito verificador.
+   */
+  taxId?: string | null;
   hasProfilePhoto?: boolean;
   /** Última loja que atendeu o motorista. */
   lastCompany?: { id: string; name: string | null } | null;
@@ -154,4 +159,9 @@ export const lookupCustomerByPlate = async (
     params: { licensePlate },
   });
   return data;
+};
+
+/** Aprova o cadastro do motorista (cliente pendente). */
+export const approveCustomer = async (customerId: string): Promise<void> => {
+  await api.post(`/customers/${customerId}/approve`);
 };

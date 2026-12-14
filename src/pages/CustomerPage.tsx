@@ -238,7 +238,9 @@ export default function CustomerPage() {
                 Buscada às {formatTime(r.searchedAt)}
               </span>
             </span>
-            {r.labelSaved ? (
+            {r.pending ? (
+              <Pill {...PILL.alerta}>Cliente pendente</Pill>
+            ) : r.labelSaved ? (
               <Pill {...PILL.ok}>Etiqueta salva</Pill>
             ) : (
               <Pill {...PILL.alerta}>Sem etiqueta</Pill>

@@ -8,11 +8,19 @@ Esta branch é a versão **MOCK TEST** (mesmo visual e mesmas telas) ligada à
   com `VITE_MOCK_API=true` (o selo amarelo MOCK TEST volta a aparecer).
 - Contrato dos services (`src/api/services`) alinhado aos schemas do Swagger
   (EmployeeDTO, CustomerDTO, VehicleDTO, LabelDTO, LabelCreateDTO,
-  CompanyDTO, CompanyCreateDTO, PaymentDTO…).
-- Continuam só no navegador (sem campo na API): função do funcionário,
-  responsável da loja, buscas recentes, combustível/cor do carro, prazo em
-  meses da Nova etiqueta (o backend calcula a data) e vencimento das faturas
-  (calculado: dia 20 do mês seguinte).
+  CompanyDTO, CompanyCreateDTO, PaymentDTO…). O Swagger é a fonte de verdade
+  das regras de negócio.
+- Retorno do backend (14/12/2026):
+  - Vêm da API: cor e combustível do carro (`VehicleDTO.color` e
+    `fuelType`), data da próxima troca por item (`nextChangeDate`, opcional
+    no `LabelItemCreateDTO`), vencimento da fatura (`PaymentDTO.dueDate`),
+    data de cadastro da loja (`CompanyDTO.createdAt`) e CPF do motorista
+    (`Customer.taxId`, 11 dígitos).
+  - Não vão existir na API: função do funcionário (Gerente/Trocador) e
+    responsável da loja. Ficam só no navegador (`src/lib/localStore.ts`),
+    junto com as buscas recentes.
+  - Paginação: no máximo 100 por página (o front usa 5, 10, 50 ou 100).
+    Contadores usam `GET /labels/total` e `GET /payments/summary`.
 
 ---
 

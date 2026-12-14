@@ -6,13 +6,19 @@ import { useVehicleByPlate } from "@/api/hooks/useCars";
 import {
   getCustomerById,
   lookupCustomerByPlate,
+  type Customer,
 } from "@/api/services/customerService";
 import type { LabelsRecord } from "@/api/services/labelsService";
 import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import ErrorState from "@/components/ErrorState";
 import EditLabelDialog from "@/components/EditLabelDialog";
+import ApproveCustomer from "@/components/ApproveCustomer";
 import { buildNewLabelState } from "@/lib/vehicleNav";
-import { cleanPlate, usePlateSearch } from "@/lib/usePlateSearch";
+import {
+  cleanPlate,
+  isPendingVehicle,
+  usePlateSearch,
+} from "@/lib/usePlateSearch";
 import {
   firstName,
   formatDate,
@@ -55,20 +61,30 @@ export default function CustomerInfos() {
     refetch,
     isRefetching,
   } = useVehicleByPlate(plate);
-  // Motorista: GET /customers/lookup (rota da loja, pela placa); se não
-  // responder, tenta GET /customers/{id}.
+  // Motorista: GET /customers/{id} traz tudo (CPF, celular, cidade, status);
+  // se a loja não tiver acesso, usa GET /customers/lookup (pela placa).
   const { data: owner } = useQuery({
     queryKey: ["customerOwner", vehicle?.licensePlate, vehicle?.customerId],
-    queryFn: async () => {
-      try {
-        const found = await lookupCustomerByPlate(vehicle?.licensePlate as string);
-        if (found?.name) return { name: found.name };
-      } catch {
-        // segue para a busca pelo id
+    queryFn: async (): Promise<Customer | null> => {
+      if (vehicle?.customerId) {
+        try {
+          return await getCustomerById(vehicle.customerId);
+        } catch {
+          // segue para a busca pela placa
+        }
       }
-      if (!vehicle?.customerId) return null;
-      const customer = await getCustomerById(vehicle.customerId);
-      return { name: customer.name };
+      const found = await lookupCustomerByPlate(vehicle?.licensePlate as string);
+      if (!found) return null;
+      return {
+        id: found.customerId,
+        name: found.name ?? "",
+        email: found.email ?? "",
+        phoneNumber: found.phoneNumber ?? "",
+        isActive: true,
+        approvalStatus: found.approvalStatus,
+        approvalStatusDescription: found.approvalStatusDescription ?? "",
+        vehicles: [],
+      };
     },
     enabled: !!vehicle?.licensePlate,
     staleTime: 5 * 60 * 1000,
@@ -199,6 +215,17 @@ export default function CustomerInfos() {
           <Loader2 size={18} className="animate-spin" /> Carregando o carro{" "}
           {plate}...
         </p>
+      </div>
+    );
+  }
+
+  // Cliente pendente (Correções V2): vai direto para "Aprovar cliente", sem
+  // última troca, próxima troca nem histórico. Sem aprovação não há etiqueta.
+  if (isPendingVehicle(vehicle) || (owner && owner.approvalStatus !== 1)) {
+    return (
+      <div className="wl-page" style={{ gap: 24 }}>
+        {topBar}
+        <ApproveCustomer vehicle={vehicle} owner={owner} />
       </div>
     );
   }

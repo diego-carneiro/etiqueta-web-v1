@@ -43,7 +43,7 @@ export type MockDb = {
   payments: Payment[];
 };
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 /** Loja principal: qualquer e-mail não cadastrado entra nela. */
 export const MAIN_COMPANY_ID = "c0a80001-0000-4000-8000-000000000001";
@@ -362,6 +362,19 @@ export function buildCustomerWithVehicle(
     isActive: true,
     approvalStatus: 1,
     approvalStatusDescription: "Aprovado",
+    taxId: cpf(random),
+    address: (() => {
+      const store = random.pick(STORES);
+      return {
+        postalCode: store.postalCode,
+        street: store.street,
+        number: random.int(10, 2500),
+        additionalInfo: null,
+        neighborhood: store.neighborhood,
+        city: store.city,
+        state: store.state,
+      };
+    })(),
     vehicles: [
       {
         id: random.uuid(),
@@ -523,7 +536,10 @@ export function generateDb(now = Date.now()): MockDb {
   // ---------------- Etiquetas ----------------
   const labels: LabelsRecord[] = [];
   const approvedCompanies = companies.filter((c) => c.approvalStatus === 1);
-  const vehicles = customers.flatMap((c) => c.vehicles);
+  // Só carros de clientes aprovados têm etiquetas (pendente nunca foi aprovado).
+  const vehicles = customers
+    .filter((c) => c.approvalStatus === 1)
+    .flatMap((c) => c.vehicles);
 
   vehicles.forEach((vehicle, vehicleIndex) => {
     // Cada carro tem uma loja "preferida" (a principal fica com mais carros).

@@ -63,3 +63,24 @@ export const getVehicleByPlate = async (
 
   return response.data;
 };
+
+/** VehicleUpdateDTO: dados do carro corrigidos pela loja. */
+export type VehicleUpdateParams = {
+  licensePlate: string;
+  brand: string;
+  model: string;
+  year: number;
+  isMain: boolean;
+};
+
+export const updateVehicle = async (
+  vehicleId: string,
+  params: VehicleUpdateParams,
+): Promise<void> => {
+  await api.put(`/vehicles/${vehicleId}`, params);
+};
+
+/** Marca o carro como conferido pela loja. */
+export const approveVehicle = async (vehicleId: string): Promise<void> => {
+  await api.post(`/vehicles/${vehicleId}/approve`);
+};

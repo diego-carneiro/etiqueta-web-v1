@@ -6,6 +6,10 @@ import { feedback } from "@/lib/feedback";
 import { recentSearches } from "@/lib/localStore";
 import { carName } from "@/lib/labelInsights";
 
+/** Carro de cliente ainda não aprovado (ApprovalStatusEnum 0 = pendente). */
+export const isPendingVehicle = (vehicle?: { approvalStatus?: number } | null) =>
+  !!vehicle && (vehicle.approvalStatus ?? 1) !== 1;
+
 export const PLATE_REGEX = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/;
 
 export const cleanPlate = (value: string) =>
@@ -52,6 +56,7 @@ export function usePlateSearch() {
         plate: vehicle.licensePlate,
         vehicleId: vehicle.id,
         car: carName(vehicle),
+        pending: isPendingVehicle(vehicle),
       });
       navigate(carPath(vehicle.licensePlate));
     } catch (err) {
