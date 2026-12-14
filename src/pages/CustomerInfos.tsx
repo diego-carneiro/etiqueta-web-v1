@@ -8,8 +8,13 @@ import type { LabelsRecord } from "@/api/services/labelsService";
 import { getSessionCompanyId } from "@/api/hooks/useCompanies";
 import ErrorState from "@/components/ErrorState";
 import EditLabelDialog from "@/components/EditLabelDialog";
+import ApproveCustomer from "@/components/ApproveCustomer";
 import { buildNewLabelState } from "@/lib/vehicleNav";
-import { cleanPlate, usePlateSearch } from "@/lib/usePlateSearch";
+import {
+  cleanPlate,
+  isPendingVehicle,
+  usePlateSearch,
+} from "@/lib/usePlateSearch";
 import {
   firstName,
   formatDate,
@@ -183,6 +188,17 @@ export default function CustomerInfos() {
           <Loader2 size={18} className="animate-spin" /> Carregando o carro{" "}
           {plate}...
         </p>
+      </div>
+    );
+  }
+
+  // Cliente pendente (Correções V2): vai direto para "Aprovar cliente", sem
+  // última troca, próxima troca nem histórico. Sem aprovação não há etiqueta.
+  if (isPendingVehicle(vehicle) || (owner && owner.approvalStatus !== 1)) {
+    return (
+      <div className="wl-page" style={{ gap: 24 }}>
+        {topBar}
+        <ApproveCustomer vehicle={vehicle} owner={owner} />
       </div>
     );
   }

@@ -102,6 +102,8 @@ export type RecentSearch = {
   searchedAt: string;
   /** Vira true quando uma etiqueta é salva para o carro. */
   labelSaved: boolean;
+  /** Carro de cliente pendente (ainda sem aprovação da loja). */
+  pending?: boolean;
 };
 
 const RECENT_LIMIT = 10;
@@ -142,6 +144,17 @@ export const recentSearches = {
         },
         ...others,
       ].slice(0, RECENT_LIMIT),
+    );
+  },
+  /** Depois de aprovar o cliente, o carro deixa de aparecer como pendente. */
+  markApproved(plate: string, newPlate = plate) {
+    write(
+      companyKey("recentSearches"),
+      recentSearches
+        .list()
+        .map((r) =>
+          r.plate === plate ? { ...r, plate: newPlate, pending: false } : r,
+        ),
     );
   },
   /** Depois de salvar a etiqueta, o selo muda para "Etiqueta salva". */

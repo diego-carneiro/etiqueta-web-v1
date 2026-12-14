@@ -195,6 +195,10 @@ export default function AddLabel() {
     // A Nova etiqueta só existe a partir da tela do carro.
     return <Navigate to="/app/customer" replace />;
   }
+  if (state.approvalStatus !== undefined && state.approvalStatus !== 1) {
+    // Cliente pendente: primeiro "Aprovar cliente" na tela do carro.
+    return <Navigate to={carPath(state.licensePlate)} replace />;
+  }
 
   const lastKm =
     state.lastChangeMileage !== null && state.lastChangeMileage !== undefined

@@ -135,9 +135,19 @@ function seedOfflineStore(company: MockCompany) {
       .filter((r) => new Date(r.searchedAt).getTime() >= startOfDay.getTime());
     const savedIds = new Set(saved.map((r) => r.vehicleId));
     const minutesToday = Math.floor((Date.now() - startOfDay.getTime()) / 60000);
-    const pending = vehicles
-      .filter((v) => !savedIds.has(v.id))
-      .slice(3, 5)
+    // Uma busca de carro com cliente pendente (selo "Cliente pendente").
+    const pendingIds = new Set(
+      getDb()
+        .customers.filter((c) => c.approvalStatus !== 1)
+        .flatMap((c) => c.vehicles.map((v) => v.id)),
+    );
+    const firstPending = vehicles.find((v) => pendingIds.has(v.id));
+    const pending = [
+      ...(firstPending ? [firstPending] : []),
+      ...vehicles
+        .filter((v) => !savedIds.has(v.id) && !pendingIds.has(v.id))
+        .slice(3, 4),
+    ]
       .map((v, i) => ({
         plate: v.licensePlate,
         vehicleId: v.id,
@@ -146,6 +156,7 @@ function seedOfflineStore(company: MockCompany) {
           startOfDay.getTime() + Math.floor(minutesToday * (i === 0 ? 0.9 : 0.4)) * 60000,
         ).toISOString(),
         labelSaved: false,
+        pending: pendingIds.has(v.id),
       }))
       .filter(() => minutesToday > 30);
     const all = [...saved, ...pending]
@@ -496,6 +507,51 @@ const createVehicle: Handler = (req) => {
   return ok(customer.vehicles[0], 201);
 };
 
+const ownerOf = (vehicleId: string) =>
+  getDb().customers.find((c) => c.vehicles.some((v) => v.id === vehicleId));
+
+/** Aprova o cliente e os carros dele (passo 1 da Nova etiqueta). */
+const approveCustomer: Handler = (req) => {
+  const customer = getDb().customers.find((c) => c.id === req.params.id);
+  if (!customer) return fail(404, "Cliente não encontrado");
+  const now = new Date().toISOString();
+  customer.approvalStatus = 1;
+  customer.approvalStatusDescription = "Aprovado";
+  customer.vehicles.forEach((v) => {
+    v.approvalStatus = 1;
+    v.approvalStatusDescription = "Aprovado";
+    v.approvalDate = now;
+  });
+  saveDb();
+  return noContent();
+};
+
+const approveVehicle: Handler = (req) => {
+  const vehicle = allVehicles().find((v) => v.id === req.params.id);
+  if (!vehicle) return fail(404, "Veículo não encontrado");
+  vehicle.approvalStatus = 1;
+  vehicle.approvalStatusDescription = "Aprovado";
+  vehicle.approvalDate = new Date().toISOString();
+  saveDb();
+  return noContent();
+};
+
+const updateVehicle: Handler = (req) => {
+  const vehicle = allVehicles().find((v) => v.id === req.params.id);
+  if (!vehicle) return fail(404, "Veículo não encontrado");
+  const body = req.body as Record<string, unknown>;
+  const plate = String(body.licensePlate ?? vehicle.licensePlate).toUpperCase();
+  if (plate !== vehicle.licensePlate && allVehicles().some((v) => v.licensePlate === plate)) {
+    return fail(409, "Placa já cadastrada", `Já existe um veículo com a placa ${plate}.`);
+  }
+  vehicle.licensePlate = plate;
+  if (body.brand) vehicle.brand = String(body.brand);
+  if (body.model) vehicle.model = String(body.model);
+  if (body.year) vehicle.year = Number(body.year);
+  saveDb();
+  return noContent();
+};
+
 // ---------------------------------------------------------------------------
 // Funcionários
 // ---------------------------------------------------------------------------
@@ -653,6 +709,13 @@ const createLabel: Handler = (req) => {
   const vehicleId = req.headers.vehicleid || String(body.vehicleId ?? "");
   const vehicle = allVehicles().find((v) => v.id === vehicleId);
   if (!vehicle) return fail(404, "Veículo não encontrado");
+  if (ownerOf(vehicleId)?.approvalStatus !== 1 || vehicle.approvalStatus !== 1) {
+    return fail(
+      400,
+      "Cliente pendente",
+      "Aprove o cliente antes de registrar a etiqueta.",
+    );
+  }
 
   const company = findCompany(scopeCompanyId(req) ?? MAIN_COMPANY_ID) ?? db.companies[0];
   const requestedEmployee = body.employeeId
@@ -902,6 +965,9 @@ route("GET", "/customers/list", searchCustomers);
 route("GET", "/customers", listCustomersPaged);
 route("GET", "/customers/:id", getCustomer);
 route("POST", "/vehicles", createVehicle);
+route("POST", "/customers/:id/approve", approveCustomer);
+route("POST", "/vehicles/:id/approve", approveVehicle);
+route("PUT", "/vehicles/:id", updateVehicle);
 route("GET", "/vehicles/:id", getVehicle);
 
 // Funcionários

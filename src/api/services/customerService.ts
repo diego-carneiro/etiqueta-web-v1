@@ -30,6 +30,10 @@ export interface Customer {
   isActive: boolean;
   approvalStatus: number;
   approvalStatusDescription: string;
+  /** CPF: ainda sem campo no CustomerDTO (só no MOCK TEST). */
+  taxId?: string | null;
+  /** Endereço do motorista (CustomerDTO.address). */
+  address?: { city: string | null; state: string | null } | null;
   vehicles: CustomerVehicle[];
 }
 
@@ -97,4 +101,9 @@ export const listCustomers = async ({
   });
 
   return normalizeListResponse<Customer>(response.data);
+};
+
+/** Aprova o cadastro do motorista (cliente pendente). */
+export const approveCustomer = async (customerId: string): Promise<void> => {
+  await api.post(`/customers/${customerId}/approve`);
 };

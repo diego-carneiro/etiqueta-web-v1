@@ -7,7 +7,6 @@ import ErrorState from "@/components/ErrorState";
 import {
   capitalize,
   formatDate,
-  formatMoney,
   isSameMonth,
   monthName,
 } from "@/lib/labelInsights";
@@ -36,6 +35,33 @@ const dueDateOf = (p: Payment) => {
   const ref = new Date(p.createdAt);
   return new Date(ref.getFullYear(), ref.getMonth() + 1, 20, 12).toISOString();
 };
+
+/**
+ * Regra da marca (Correções V2): nada de R$ real nas telas. Até o preço ser
+ * decidido, todo valor aparece como "R$ 000,00" com o selo EXEMPLO. O valor
+ * de verdade virá do fechamento do mês no Admin UnionX.
+ */
+const PLACEHOLDER_MONEY = "R$ 000,00";
+
+function ExampleTag() {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        fontSize: 10,
+        fontWeight: 800,
+        letterSpacing: ".14em",
+        padding: "2px 6px",
+        borderRadius: 4,
+        border: `1px solid ${C.suave}`,
+        color: C.suave,
+        verticalAlign: "middle",
+      }}
+    >
+      EXEMPLO
+    </span>
+  );
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -145,9 +171,8 @@ export default function PaymentsPage() {
             <StatCard
               label="Fatura em aberto"
               valueSize={30}
-              value={
-                isLoading ? "…" : open ? formatMoney(open.payment.amount) : "R$ 0,00"
-              }
+              value={isLoading ? "…" : PLACEHOLDER_MONEY}
+              extra={isLoading ? undefined : <ExampleTag />}
               hint={
                 open
                   ? `${open.shortMonth} · vence em ${formatDate(open.due)}`
@@ -250,7 +275,16 @@ export default function PaymentsPage() {
                           fontVariantNumeric: "tabular-nums",
                         }}
                       >
-                        {formatMoney(i.payment.amount)}
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                          }}
+                        >
+                          {PLACEHOLDER_MONEY}
+                          <ExampleTag />
+                        </span>
                       </td>
                       <td
                         style={{
@@ -292,6 +326,10 @@ export default function PaymentsPage() {
                 Vencida
               </Pill>
             </div>
+            <p style={{ margin: 0, fontSize: 13, color: C.suave }}>
+              Valores marcados como EXEMPLO são fictícios. O valor real vem na
+              fatura enviada pela UnionX no fechamento do mês.
+            </p>
           </section>
         </>
       )}

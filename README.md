@@ -13,6 +13,8 @@ essa versão; clique nele para ver os acessos e restaurar os dados.
 - Buscar placa: placas com histórico aparecem no selo; qualquer outra placa
   válida cria um carro fictício; `ZZZ9Z99` simula "carro não encontrado".
 - Recuperação de senha: qualquer código de 6 caracteres.
+- Cliente pendente: a busca recente com o selo "Cliente pendente" abre a tela
+  Aprovar cliente (passo 1 da Nova etiqueta). Carro pendente não tem etiquetas.
 
 **Como funciona**
 

@@ -443,12 +443,21 @@ export default function EmployeesPage() {
                   display: "flex",
                   flexDirection: "column",
                   gap: 16,
+                  minWidth: 0,
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                    minWidth: 0,
+                  }}
+                >
                   <span
                     aria-hidden="true"
                     style={{
+                      flexShrink: 0,
                       width: 48,
                       height: 48,
                       flex: "none",
@@ -474,11 +483,16 @@ export default function EmployeesPage() {
                     <span style={{ fontWeight: 700, fontSize: 16 }}>
                       {employee.name}
                     </span>
+                    {/* E-mail numa linha só, com "…" e o completo no hover. */}
                     <span
+                      title={employee.email}
                       style={{
                         fontSize: 13,
                         color: C.suave,
-                        overflowWrap: "anywhere",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        maxWidth: "100%",
                       }}
                     >
                       {employee.email}
