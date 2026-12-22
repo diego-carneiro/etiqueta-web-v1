@@ -1,6 +1,5 @@
 import { useState } from "react";
-import UserForms from "@/components/UserForms";
-import BrandLogo from "@/components/BrandLogo";
+import LoginScreen from "@/components/LoginScreen";
 import WaitingApproval from "@/components/WaitingApproval";
 
 export default function SignInPage() {
@@ -10,18 +9,5 @@ export default function SignInPage() {
     return <WaitingApproval onBack={() => setIsWaitingApproval(false)} />;
   }
 
-  return (
-    <div className="flex h-screen bg-brand-light">
-      <div className="flex-1 hidden lg:flex items-center justify-center">
-        <BrandLogo className="w-[min(560px,70%)] text-brand" />
-      </div>
-
-      <div className="w-full lg:w-1/3">
-        <UserForms
-          selector="sign-in"
-          onWaitingApproval={() => setIsWaitingApproval(true)}
-        />
-      </div>
-    </div>
-  );
+  return <LoginScreen onWaitingApproval={() => setIsWaitingApproval(true)} />;
 }

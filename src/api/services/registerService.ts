@@ -1,6 +1,9 @@
 import api from "../axios";
+import { MOCK_ENABLED } from "@/mock";
 
+/** CompanyCreateDTO. */
 export type CompanyRegisterParams = {
+  businessName?: string;
   legalName: string;
   tradeName: string;
   taxId: string;
@@ -24,6 +27,11 @@ export type CompanyRegisterParams = {
     phoneNumber: string;
   }[];
   providedServiceIds: number[];
+  /** Aceite dos Termos de uso (obrigatório para avançar no cadastro). */
+  termsOfUseAccepted?: boolean;
+  termsOfUseFileUrl?: string | null;
+  /** Nome do responsável (ainda sem campo na API; usado no MOCK TEST). */
+  responsibleName?: string;
   openingHours: {
     day: number;
     start: string;
@@ -32,7 +40,16 @@ export type CompanyRegisterParams = {
   }[];
 };
 
-export const registerCompany = async (params: CompanyRegisterParams) => {
-  const { data } = await api.post("/companies", params);
+export const registerCompany = async ({
+  responsibleName,
+  ...params
+}: CompanyRegisterParams) => {
+  // `responsibleName` não existe no CompanyCreateDTO: vai só para o MOCK TEST.
+  const { data } = await api.post("/companies", {
+    ...params,
+    businessName: params.businessName ?? params.legalName,
+    termsOfUseAccepted: params.termsOfUseAccepted ?? true,
+    ...(MOCK_ENABLED ? { responsibleName } : {}),
+  });
   return data;
 };

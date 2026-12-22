@@ -1,3 +1,29 @@
+# Etiqueta Digital — versão API TEST (branch `API-test`)
+
+Esta branch é a versão **MOCK TEST** (mesmo visual e mesmas telas) ligada à
+**API real** (`https://etiqueta-back-production.up.railway.app`, Swagger em
+`/swagger/index.html`), para testar o app de forma fullstack.
+
+- Por padrão usa a API real. Para voltar aos dados fictícios, faça o build
+  com `VITE_MOCK_API=true` (o selo amarelo MOCK TEST volta a aparecer).
+- Contrato dos services (`src/api/services`) alinhado aos schemas do Swagger
+  (EmployeeDTO, CustomerDTO, VehicleDTO, LabelDTO, LabelCreateDTO,
+  CompanyDTO, CompanyCreateDTO, PaymentDTO…). O Swagger é a fonte de verdade
+  das regras de negócio.
+- Retorno do backend (14/12/2026):
+  - Vêm da API: cor e combustível do carro (`VehicleDTO.color` e
+    `fuelType`), data da próxima troca por item (`nextChangeDate`, opcional
+    no `LabelItemCreateDTO`), vencimento da fatura (`PaymentDTO.dueDate`),
+    data de cadastro da loja (`CompanyDTO.createdAt`) e CPF do motorista
+    (`Customer.taxId`, 11 dígitos).
+  - Não vão existir na API: função do funcionário (Gerente/Trocador) e
+    responsável da loja. Ficam só no navegador (`src/lib/localStore.ts`),
+    junto com as buscas recentes.
+  - Paginação: no máximo 100 por página (o front usa 5, 10, 50 ou 100).
+    Contadores usam `GET /labels/total` e `GET /payments/summary`.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

@@ -1,12 +1,4 @@
 import { useMemo, useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
   Ban,
@@ -40,6 +32,56 @@ import {
   employeeRoles,
   type EmployeeRole,
 } from "@/lib/localStore";
+import { useQueries } from "@tanstack/react-query";
+import { labelsTotalQuery } from "@/api/hooks/useLabels";
+import { getSessionCompanyId } from "@/api/hooks/useCompanies";
+import { monthName } from "@/lib/labelInsights";
+import {
+  C,
+  PageTitle,
+  PILL,
+  Pill,
+  cardStyle,
+  oxanium,
+} from "@/components/webloja/ui";
+
+const AVATARS = [
+  { bg: "#121CFA", fg: "#FFFFFF" },
+  { bg: "#00020E", fg: "#E5F4FF" },
+  { bg: "#E5F4FF", fg: "#0A12B8" },
+];
+
+const initials = (name: string) => {
+  const parts = name.trim().split(/\s+/);
+  return (
+    (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")
+  ).toUpperCase();
+};
+
+const iconButton = {
+  width: 44,
+  height: 44,
+  borderRadius: 12,
+  border: "1.5px solid #C9D4E6",
+  background: "#FFFFFF",
+  color: "#00020E",
+  display: "grid",
+  placeItems: "center",
+} as const;
+
+const pagerButton = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+  minHeight: 44,
+  padding: "0 16px",
+  borderRadius: 10,
+  border: "1.5px solid #C9D4E6",
+  background: "#FFFFFF",
+  fontWeight: 700,
+  color: "#00020E",
+  cursor: "pointer",
+} as const;
 
 const ROLES: EmployeeRole[] = ["Gerente", "Trocador"];
 
@@ -85,10 +127,13 @@ const inputClass = (hasError?: boolean) =>
   `mt-1 bg-white ${hasError ? "border-red-500 focus-visible:ring-red-500/40" : ""}`;
 
 export default function EmployeesPage() {
+  // Tamanhos de página aceitos pela API: 5, 10, 50 ou 100.
   const PAGE_SIZE = 10;
   const [currentPage, setCurrentPage] = useState(1);
+  const sessionCompanyId = getSessionCompanyId() || undefined;
   const { data, isLoading, isError, error, refetch, isRefetching } =
     useEmployees({
+      params: { companyId: sessionCompanyId },
       paginationHeaders: {
         page: currentPage,
         pageSize: PAGE_SIZE,
@@ -97,6 +142,23 @@ export default function EmployeesPage() {
   const createEmployee = useCreateEmployee();
   const patchEmployee = usePatchEmployee();
   const deleteEmployee = useDeleteEmployee();
+
+  // Etiquetas do mês por funcionário (cartões): GET /labels/total por
+  // funcionário da página, sem baixar a lista de etiquetas.
+  const now = new Date();
+  const pageEmployeeIds = (data?.data ?? []).map((e) => e.id);
+  const monthTotals = useQueries({
+    queries: pageEmployeeIds.map((employeeId) =>
+      labelsTotalQuery({
+        employeeId,
+        month: now.getMonth() + 1,
+        year: now.getFullYear(),
+      }),
+    ),
+  });
+  const monthCounts = new Map<string, number>(
+    pageEmployeeIds.map((id, i) => [id, monthTotals[i]?.data ?? 0]),
+  );
 
   // ---------- Janelas ----------
   const [createOpen, setCreateOpen] = useState(false);
@@ -111,7 +173,8 @@ export default function EmployeesPage() {
 
   // Equipe inteira, para conferir e-mail repetido (só com uma janela aberta).
   const { data: teamData } = useEmployees({
-    paginationHeaders: { page: 1, pageSize: 500 },
+    params: { companyId: sessionCompanyId },
+    paginationHeaders: { page: 1, pageSize: 100 },
     enabled: createOpen || editOpen,
   });
   const team = teamData?.data ?? [];
@@ -154,7 +217,6 @@ export default function EmployeesPage() {
         role: e.role,
         isActive: false,
         offline: true,
-        serviceCenterId: "",
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [localVersion],
@@ -170,16 +232,7 @@ export default function EmployeesPage() {
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 0;
 
-  const visiblePages = useMemo(
-    () =>
-      Array.from({ length: totalPages }, (_, i) => i + 1).filter(
-        (page) =>
-          page === 1 ||
-          page === totalPages ||
-          Math.abs(page - currentPage) <= 1,
-      ),
-    [currentPage, totalPages],
-  );
+
 
   // ---------- Cadastrar ----------
   const openCreate = () => {
@@ -320,203 +373,248 @@ export default function EmployeesPage() {
     });
   };
 
+  const monthLabel = monthName(new Date());
+
   return (
-    <div className="flex flex-col min-h-full p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold uppercase text-brand-black">
-            Funcionários
-          </h1>
-          <p className="text-sm text-gray-500">
+    <div className="wl-page">
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 16,
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <PageTitle>Funcionários</PageTitle>
+          <span style={{ fontSize: 15, color: C.suave }}>
             Cada etiqueta leva o nome de quem fez o serviço.
-            {!isLoading && ` ${totalCount} na equipe.`}
-          </p>
+          </span>
         </div>
-        <Button
-          className="bg-brand text-white hover:bg-brand-hover px-5 py-2 text-sm font-semibold rounded-full"
+        <button
+          type="button"
+          className="wl-btn-pri"
           onClick={openCreate}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 48,
+            padding: "0 22px",
+            border: 0,
+            borderRadius: 999,
+            background: C.azul,
+            color: "#FFFFFF",
+            fontWeight: 700,
+            fontSize: 15,
+          }}
         >
-          <Plus size={16} />
+          <Plus size={18} strokeWidth={2.4} />
           Cadastrar funcionário
-        </Button>
+        </button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-y-auto p-4">
-          <Table className="w-full border-separate [border-spacing:0_14px]">
-            <TableHeader className="[&_tr]:border-0">
-              <TableRow className="border-0">
-                <TableHead>#</TableHead>
-                <TableHead>Nome</TableHead>
-                <TableHead>E-mail</TableHead>
-                <TableHead>Função</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow className="border-0">
-                  <TableCell
-                    colSpan={6}
-                    className="text-center text-gray-400 py-8 border-0"
-                  >
-                    Carregando funcionários...
-                  </TableCell>
-                </TableRow>
-              ) : isError ? (
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableCell
-                    colSpan={6}
-                    className="border-0 py-6 whitespace-normal"
-                  >
-                    <ErrorState
-                      error={error}
-                      title="Não foi possível carregar os funcionários"
-                      onRetry={refetch}
-                      isRetrying={isRefetching}
-                      className="shadow-none"
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : employees.length === 0 ? (
-                <TableRow className="border-0">
-                  <TableCell
-                    colSpan={6}
-                    className="text-center text-gray-400 py-8 border-0"
-                  >
-                    Nenhum funcionário encontrado.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                employees.map((employee, index) => {
-                  const isActive = employee.isActive !== false;
-                  return (
-                    <TableRow
-                      key={employee.id}
-                      className="border-0 hover:bg-brand-light/60 transition-colors"
-                    >
-                      <TableCell>
-                        {(currentPage - 1) * PAGE_SIZE + index + 1}
-                      </TableCell>
-                      <TableCell>{employee.name}</TableCell>
-                      <TableCell>{employee.email}</TableCell>
-                      <TableCell>
-                        {employee.role ? (
-                          <span className="rounded-full bg-brand-light px-2.5 py-0.5 text-xs font-semibold text-brand">
-                            {employee.role}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-gray-400">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            isActive
-                              ? "bg-brand-black text-white"
-                              : "bg-gray-100 text-gray-500"
-                          }`}
-                        >
-                          {isActive ? "Ativo" : "Desativado"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Editar ${employee.name}`}
-                          title="Editar"
-                          onClick={() => openEdit(employee)}
-                        >
-                          <Pencil className="h-4 w-4 text-gray-500 hover:text-brand transition-colors" />
-                        </Button>
-                        {isActive && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Desativar ${employee.name}`}
-                            title="Desativar"
-                            onClick={() => openDeactivate(employee)}
-                          >
-                            <Ban className="h-4 w-4 text-gray-400 hover:text-red-600 transition-colors" />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="border-t border-gray-100 px-6 py-3 flex items-center justify-between">
-            <p className="text-sm text-gray-500">
-              Página {currentPage} de {totalPages} &mdash; {totalCount}{" "}
-              funcionários no total
-            </p>
-
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-                className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-brand-light disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+      {isError ? (
+        <ErrorState
+          error={error}
+          title="Não foi possível carregar os funcionários"
+          onRetry={refetch}
+          isRetrying={isRefetching}
+        />
+      ) : isLoading ? (
+        <p style={{ color: C.suave }}>Carregando funcionários...</p>
+      ) : employees.length === 0 ? (
+        <p style={{ color: C.suave }}>Nenhum funcionário cadastrado ainda.</p>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+            gap: 16,
+          }}
+        >
+          {employees.map((employee, index) => {
+            const isActive = employee.isActive !== false;
+            const avatar = isActive
+              ? AVATARS[index % AVATARS.length]
+              : AVATARS[2];
+            const count = monthCounts.get(employee.id) ?? 0;
+            return (
+              <article
+                key={employee.id}
+                style={{
+                  ...cardStyle,
+                  borderRadius: 20,
+                  padding: 20,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 16,
+                  minWidth: 0,
+                }}
               >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-
-              {visiblePages
-                .reduce<(number | "...")[]>((acc, p, idx, arr) => {
-                  if (
-                    idx > 0 &&
-                    typeof arr[idx - 1] === "number" &&
-                    p - (arr[idx - 1] as number) > 1
-                  ) {
-                    acc.push("...");
-                  }
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === "..." ? (
-                    <span
-                      key={`ellipsis-${idx}`}
-                      className="w-8 text-center text-gray-400 text-sm"
-                    >
-                      …
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 14,
+                    minWidth: 0,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      flexShrink: 0,
+                      width: 48,
+                      height: 48,
+                      flex: "none",
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      fontFamily: oxanium,
+                      fontWeight: 800,
+                      fontSize: 17,
+                      background: avatar.bg,
+                      color: avatar.fg,
+                    }}
+                  >
+                    {initials(employee.name)}
+                  </span>
+                  <span
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      minWidth: 0,
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, fontSize: 16 }}>
+                      {employee.name}
                     </span>
-                  ) : (
-                    <button
-                      key={item}
-                      onClick={() => setCurrentPage(item as number)}
-                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === item
-                          ? "bg-brand text-white"
-                          : "text-gray-600 hover:bg-brand-light"
-                      }`}
+                    {/* E-mail numa linha só, com "…" e o completo no hover. */}
+                    <span
+                      title={employee.email}
+                      style={{
+                        fontSize: 13,
+                        color: C.suave,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        maxWidth: "100%",
+                      }}
                     >
-                      {item}
+                      {employee.email}
+                    </span>
+                  </span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {employee.role && <Pill {...PILL.leve}>{employee.role}</Pill>}
+                  {isActive ? (
+                    <Pill {...PILL.ok}>Ativo</Pill>
+                  ) : (
+                    <Pill {...PILL.neutro}>Desativado</Pill>
+                  )}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    paddingTop: 14,
+                    borderTop: `1px solid ${C.linhaFina}`,
+                  }}
+                >
+                  <span style={{ display: "flex", flexDirection: "column" }}>
+                    <span
+                      style={{
+                        fontFamily: oxanium,
+                        fontWeight: 800,
+                        fontSize: 22,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
+                      {count}
+                    </span>
+                    <span style={{ fontSize: 13, color: C.suave }}>
+                      {count === 1 ? "etiqueta" : "etiquetas"} em {monthLabel}
+                    </span>
+                  </span>
+                  <span style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="wl-ico"
+                      aria-label={`Editar ${employee.name}`}
+                      title="Editar"
+                      onClick={() => openEdit(employee)}
+                      style={iconButton}
+                    >
+                      <Pencil size={18} />
                     </button>
-                  ),
-                )}
+                    {isActive && (
+                      <button
+                        type="button"
+                        className="wl-ico"
+                        aria-label={`Desativar ${employee.name}`}
+                        title="Desativar"
+                        onClick={() => openDeactivate(employee)}
+                        style={iconButton}
+                      >
+                        <Ban size={18} />
+                      </button>
+                    )}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-              <button
-                onClick={() =>
-                  setCurrentPage(Math.min(totalPages, currentPage + 1))
-                }
-                disabled={currentPage === totalPages}
-                className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-500 hover:bg-brand-light disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {totalPages > 1 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            fontSize: 14,
+            color: C.suave,
+          }}
+        >
+          <span>
+            Página {currentPage} de {totalPages} · {totalCount} na equipe
+          </span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+              style={{ ...pagerButton, opacity: currentPage <= 1 ? 0.5 : 1 }}
+            >
+              <ChevronLeft size={16} /> Anterior
+            </button>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() =>
+                setCurrentPage(Math.min(totalPages, currentPage + 1))
+              }
+              style={{
+                ...pagerButton,
+                borderColor: C.azul,
+                color: C.azul,
+                opacity: currentPage >= totalPages ? 0.5 : 1,
+              }}
+            >
+              Próxima <ChevronRight size={16} />
+            </button>
+          </span>
+        </div>
+      )}
 
-      <p className="mt-4 text-xs text-gray-500">
+      <p style={{ margin: 0, fontSize: 13, color: C.suave }}>
         Quem sai da equipe é desativado, não apagado: as etiquetas que essa
         pessoa fez continuam com o nome dela.
       </p>

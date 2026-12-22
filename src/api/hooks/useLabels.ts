@@ -6,6 +6,7 @@ import {
   getLabelsByEmployeeId,
   getLabels,
   getLabelCanEdit,
+  getLabelsTotal,
   updateLabel,
   type AddLabelItemsParams,
   type UpdateLabelParams,
@@ -34,8 +35,8 @@ export const useAddLabelItems = () => {
     mutationFn: (params: AddLabelItemsParams) => addLabelItems(params),
     meta: mutationFeedback({
       success: {
-        title: "Item adicionado",
-        description: "A etiqueta do veículo foi atualizada.",
+        title: "Etiqueta salva",
+        description: "Ela já aparece no app do motorista.",
       },
       error: { title: "Não foi possível salvar o item" },
     }),
@@ -93,3 +94,12 @@ export const useUpdateLabel = () => {
     },
   });
 };
+
+/** Quantidade de etiquetas com os filtros (GET /labels/total), sem paginar. */
+export const labelsTotalQuery = (params: LabelsParams = {}) => ({
+  queryKey: ["labels", "total", params],
+  queryFn: () => getLabelsTotal(params),
+});
+
+export const useLabelsTotal = (params: LabelsParams = {}, enabled = true) =>
+  useQuery({ ...labelsTotalQuery(params), enabled });

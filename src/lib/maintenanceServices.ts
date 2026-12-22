@@ -1,6 +1,10 @@
 /**
  * Catálogo de serviços de manutenção, espelhando o backend.
  *
+ * Nomes (Correções V2): um nome só para cada item, igual em todas as telas —
+ * Óleo do motor, Filtro de óleo, Filtro de ar, Filtro de combustível, Filtro
+ * de cabine, Óleo do câmbio, Arrefecimento, Fluido de freio.
+ *
  * O `id` é ao mesmo tempo o ID de `GET /providedServices` (usado em
  * `providedServiceIds` no cadastro de loja) e o valor de
  * `MaintenanceItemTypeEnum` (usado em `maintenanceType` nos itens de etiqueta).
@@ -21,7 +25,7 @@ export type MaintenanceService = {
 export const MAINTENANCE_SERVICES: readonly MaintenanceService[] = [
   { id: 1, backendName: "Engine Oil", label: "Óleo do motor", isOil: true },
   { id: 2, backendName: "Oil Filter", label: "Filtro de óleo", isOil: false },
-  { id: 3, backendName: "Gearbox Oil", label: "Óleo de câmbio", isOil: true },
+  { id: 3, backendName: "Gearbox Oil", label: "Óleo do câmbio", isOil: true },
   {
     id: 4,
     backendName: "Steering Fluid",
@@ -32,7 +36,7 @@ export const MAINTENANCE_SERVICES: readonly MaintenanceService[] = [
   {
     id: 6,
     backendName: "Coolant Liquid",
-    label: "Líquido de arrefecimento",
+    label: "Arrefecimento",
     isOil: false,
   },
   { id: 7, backendName: "Air Filter", label: "Filtro de ar", isOil: false },
@@ -106,5 +110,5 @@ export const NEW_LABEL_SERVICES: readonly MaintenanceService[] = [
     label: "Arrefecimento",
     isOil: false,
   },
-  { id: 5, backendName: "Brake Fluid", label: "Óleo de freio", isOil: false },
+  { id: 5, backendName: "Brake Fluid", label: "Fluido de freio", isOil: false },
 ];

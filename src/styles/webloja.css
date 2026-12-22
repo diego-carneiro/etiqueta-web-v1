@@ -1,0 +1,190 @@
+/* ==========================================================================
+   Web Loja – Correções V1 (12/12/2026)
+   Classes portadas do protótipo aprovado (cad-*, fu-*, fa-*, pf-*, ...).
+   ========================================================================== */
+
+/* Página interna padrão: fundo #F3F8FE, cartões brancos com borda #DCE6F5. */
+.wl-page{min-height:100%;box-sizing:border-box;padding:32px clamp(16px,3vw,44px) 40px;display:flex;flex-direction:column;gap:22px;background:#F3F8FE;color:#00020E;font-family:Manrope,system-ui,sans-serif}
+.wl-page a.wl-link{color:#121CFA;font-weight:700;text-decoration:none}
+.wl-page a.wl-link:hover{color:#00020E}
+.wl-row:hover{background:#F5F9FF}
+.wl-campo{min-height:44px;box-sizing:border-box;border:1.5px solid #9AA6BF;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;color:#00020E;background:#FFFFFF}
+.wl-campo:focus{border-color:#121CFA;outline:2px solid #121CFA;outline-offset:1px}
+.wl-campo[aria-invalid="true"]{border-color:#D62828;border-width:2px;background:#FFF8F8}
+.wl-chip{cursor:pointer;font-family:inherit}
+.wl-chip:hover{border-color:#121CFA}
+.wl-btn-pri{cursor:pointer;font-family:inherit}
+.wl-btn-pri:hover{filter:brightness(1.12)}
+.wl-btn-pri:disabled{opacity:.6;cursor:default}
+.wl-ico{cursor:pointer}
+.wl-ico:hover{border-color:#121CFA;color:#121CFA}
+
+/* Cadastro da loja: azul da marca na lateral, formulário claro, erros em vermelho com texto */
+.cad{display:flex;flex-wrap:wrap;min-height:100vh;background:#F3F8FE;font-family:Manrope,system-ui,sans-serif;color:#00020E}
+.cad *{box-sizing:border-box}
+.cad-lado{flex:1 1 300px;max-width:400px;background:#121CFA;color:#FFFFFF;padding:36px 32px 28px;display:flex;flex-direction:column;gap:36px}
+.cad-logo{height:34px;width:auto;align-self:flex-start}
+.cad-intro h1{margin:0 0 10px;font-family:Oxanium,sans-serif;font-weight:800;font-size:30px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase}
+.cad-intro p{margin:0;font-size:15px;line-height:1.5;color:#E5F4FF}
+.cad-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cad-passos li{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px;color:rgba(229,244,255,.72)}
+.cad-passos li.atual{background:rgba(255,255,255,.12);color:#FFFFFF}
+.cad-passos li.feito{color:#E5F4FF}
+.cad-bola{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:Oxanium,sans-serif;font-weight:800;font-size:15px;border:2px solid rgba(229,244,255,.55)}
+.cad-passos li.atual .cad-bola{background:#FFFFFF;color:#121CFA;border-color:#FFFFFF}
+.cad-passos li.feito .cad-bola{background:#5EC667;color:#00020E;border-color:#5EC667}
+.cad-pnome{display:flex;flex-direction:column;gap:1px}
+.cad-pnome strong{font-size:15px}
+.cad-pnome small{font-size:13px;opacity:.85}
+.cad-rodape{margin-top:auto;font-size:13px;color:#E5F4FF}
+.cad-main{flex:999 1 560px;min-width:0;padding:40px clamp(16px,4vw,56px) 48px;display:flex;justify-content:center}
+.cad-form{width:100%;max-width:760px;display:flex;flex-direction:column;gap:20px}
+.cad-topo{display:flex;flex-direction:column;gap:8px}
+.cad-etapa{font-size:14px;font-weight:700;color:#4A5170}
+.cad-barra{height:6px;border-radius:999px;background:#DCE6F5;overflow:hidden}
+.cad-barra span{display:block;height:100%;background:#121CFA;border-radius:999px;transition:width .3s}
+.cad-topo h2{margin:8px 0 0;font-family:Oxanium,sans-serif;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:.04em;text-transform:uppercase}
+.cad-topo p{margin:0;font-size:16px;color:#4A5170}
+.cad-alerta{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:#FDECEC;color:#8E1414;font-weight:700;font-size:15px;border:1.5px solid #D62828}
+.cad-alerta svg{flex:none}
+.cad-grupo{margin:0;border:1px solid #DCE6F5;border-radius:20px;background:#FFFFFF;padding:22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cad-grupo legend{float:left;width:100%;padding:0;margin:0 0 2px;font-family:Oxanium,sans-serif;font-weight:700;font-size:18px;letter-spacing:.02em}
+.cad-grupo legend+*{clear:both}
+.cad-grade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 16px}
+.cad-campo{grid-column:span 6;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cad-campo.meia{grid-column:span 3}
+.cad-campo.terco{grid-column:span 2}
+.cad-campo.doisterco{grid-column:span 4}
+.cad-campo label{font-weight:700;font-size:14px}
+.cad-req{color:#D62828;font-weight:800}
+.cad-opc{font-weight:500;color:#4A5170;font-family:Manrope,system-ui,sans-serif;font-size:14px}
+.cad-campo input,.cad-horas input{width:100%;min-height:52px;border:1.5px solid #9AA6BF;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;color:#00020E;background:#FFFFFF}
+.cad-campo input::placeholder{color:#8A94AE}
+.cad-campo input:focus,.cad-horas input:focus{border-color:#121CFA;outline:2px solid #121CFA;outline-offset:1px}
+.cad-campo input[aria-invalid="true"]{border-color:#D62828;border-width:2px;background:#FFF8F8}
+.cad-dica{font-size:13px;color:#4A5170}
+.cad-msg{font-size:14px;font-weight:700;color:#B3141F}
+.cad-msg:empty{display:none}
+.cad-msg::before{content:"! ";}
+.cad-olho,.cad-chip{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid #C9D4E6;background:#FFFFFF;color:#00020E;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.cad-olho{align-self:flex-start;border:0;padding:0;font-weight:600}
+.cad-caixa{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid #9AA6BF;display:grid;place-items:center;color:transparent;background:#FFFFFF}
+[aria-pressed="true"] .cad-caixa,[aria-checked="true"] .cad-caixa{background:#121CFA;border-color:#121CFA;color:#FFFFFF}
+.cad-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cad-chip[aria-pressed="true"]{border-color:#121CFA;background:#E5F4FF;color:#0A12B8}
+.cad-atalhos{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cad-mini{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid #121CFA;background:#FFFFFF;color:#121CFA;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.cad-mini:hover{background:#E5F4FF}
+.cad-dias{display:flex;flex-direction:column;gap:8px}
+.cad-dia{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 14px;border:1px solid #DCE6F5;border-radius:14px;min-height:64px}
+.cad-dia.on{border-color:#B9C9F7}
+.cad-dia.erro{border-color:#D62828}
+.cad-switch{flex:none;width:52px;height:30px;border-radius:999px;border:0;background:#C9D4E6;position:relative;cursor:pointer;padding:0}
+.cad-switch span{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,2,14,.25);transition:left .2s}
+.cad-switch[aria-checked="true"]{background:#121CFA}
+.cad-switch[aria-checked="true"] span{left:25px}
+.cad-dnome{width:130px;font-weight:700;font-size:15px}
+.cad-dia:not(.on) .cad-dnome{color:#4A5170;font-weight:600}
+.cad-horas{display:flex;align-items:center;gap:10px;color:#4A5170;font-size:14px}
+.cad-horas input{width:140px;min-height:44px}
+.cad-fechado{font-size:14px;color:#4A5170}
+.cad-dmsg{flex-basis:100%}
+.cad-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cad-revisao{gap:0;padding:6px 22px}
+.cad-rlinha{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:14px 0;border-bottom:1px solid #DCE6F5}
+.cad-rlinha:last-child{border-bottom:0}
+.cad-rtit{font-weight:800;font-size:14px;color:#4A5170}
+.cad-rtxt{font-size:15px;line-height:1.45}
+.cad-reditar{font-weight:700;font-size:14px;color:#121CFA}
+.cad-aceite{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:4px 8px}
+.cad-check{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.cad-check .cad-caixa{width:24px;height:24px}
+.cad-check[aria-invalid="true"] .cad-caixa{border-color:#D62828;border-width:2px}
+.cad-atxt{font-size:15px;font-weight:600}
+.cad-atxt a{color:#121CFA;font-weight:700;white-space:nowrap}
+.cad-aceite .cad-msg{grid-column:2}
+.cad-acoes{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.cad-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;font:inherit;font-family:Oxanium,sans-serif;font-weight:700;font-size:17px;letter-spacing:.02em;text-decoration:none;cursor:pointer;border:0}
+.cad-pri{background:#121CFA;color:#FFFFFF;margin-left:auto}
+.cad-pri:hover{background:#00020E}
+.cad-sec{background:transparent;color:#00020E;border:1.5px solid #00020E}
+.cad-sec:hover{background:#E5F4FF}
+.cad-nota{margin:0;font-size:13px;color:#4A5170}
+.cad button:focus-visible,.cad a:focus-visible{outline:3px solid #121CFA;outline-offset:2px}
+.cad-fim{width:100%;max-width:620px;align-self:center;background:#FFFFFF;border:1px solid #DCE6F5;border-radius:24px;padding:40px clamp(20px,4vw,44px);display:flex;flex-direction:column;align-items:flex-start;gap:16px;outline:0}
+.cad-fim-ico{width:64px;height:64px;border-radius:50%;background:#E5F4FF;color:#121CFA;display:grid;place-items:center}
+.cad-selo{font-family:Oxanium,sans-serif;font-weight:800;font-size:13px;letter-spacing:.14em;padding:6px 12px;border-radius:999px;background:#00020E;color:#E5F4FF}
+.cad-fim h2{margin:0;font-family:Oxanium,sans-serif;font-weight:800;font-size:32px;letter-spacing:.04em;text-transform:uppercase}
+.cad-fim p{margin:0;font-size:17px;line-height:1.5;color:#4A5170}
+.cad-fim p strong{color:#00020E}
+.cad-depois{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:12px;font-size:16px}
+.cad-depois li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}
+.cad-depois li .n{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #121CFA;color:#121CFA;display:grid;place-items:center;font-family:Oxanium,sans-serif;font-weight:800;font-size:14px}
+.cad-fim .cad-pri{margin-left:0}
+@media (max-width:760px){
+  .cad-lado{max-width:none;flex-basis:100%;padding:22px 18px;gap:18px}
+  .cad-intro p,.cad-rodape,.cad-pnome small{display:none}
+  .cad-intro h1{font-size:22px;margin:0}
+  .cad-passos{flex-direction:row;gap:6px}
+  .cad-passos li{flex:1;padding:6px;justify-content:center}
+  .cad-pnome{display:none}
+  .cad-main{padding:24px 16px 40px}
+  .cad-grupo{padding:18px 16px}
+  .cad-campo.meia,.cad-campo.terco,.cad-campo.doisterco{grid-column:span 6}
+  .cad-rlinha{grid-template-columns:minmax(0,1fr) auto}
+  .cad-rtxt{grid-column:1 / -1}
+  .cad-acoes{flex-direction:column-reverse;align-items:stretch}
+  .cad-pri{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.cad-barra span,.cad-switch span{transition:none}}
+/* ===== Ajustes V1 ===== */
+/* Login: fundo azul com faixas diagonais finas, recriadas a partir da referência aprovada (09/12/2026) */
+.login-faixas{isolation:isolate}
+.login-faixas::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(113deg,transparent 0 41px,rgba(255,255,255,.05) 41px 59px);pointer-events:none}
+/* Menu lateral compartilhado */
+.wl-nav a{color:rgba(229,244,255,.78);text-decoration:none}
+.wl-nav a:hover{color:#E5F4FF;background:rgba(229,244,255,.08)}
+.wl-nav a[aria-current="page"],.wl-nav a[aria-current="page"]:hover{color:#00020E;background:#5EC667}
+.menu-loja:hover{border-color:#5EC667!important;color:#E5F4FF!important}
+.wl-menu a:focus-visible,.wl-menu button:focus-visible{outline:3px solid #5EC667;outline-offset:2px}
+.wl-page a:focus-visible,.wl-page button:focus-visible{outline:3px solid #121CFA;outline-offset:2px}
+/* Buscar placa */
+.placa-merc:focus-within{box-shadow:0 0 0 4px rgba(18,28,250,.25)}
+.placa-merc input:focus{outline:0}
+.busca-btn:hover{background:#00020E!important}
+/* Perfil da loja */
+.pf-ok{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:#E5F4FF;color:#00020E;font-weight:700;font-size:15px;border:1.5px solid #121CFA}
+.pf-ok svg{color:#121CFA;flex:none}
+.pf-trava{position:relative;display:block}
+.pf-trava input{width:100%;min-height:52px;border:1.5px dashed #9AA6BF;border-radius:12px;padding:0 44px 0 14px;font:inherit;font-size:16px;color:#4A5170;background:#EEF3FA;cursor:not-allowed}
+.pf-trava svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#4A5170}
+/* Funcionários: janela de cadastro/edição */
+.fu-aviso{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;background:#E5F4FF;border:1.5px solid #121CFA;font-weight:700;font-size:15px;color:#00020E}
+.fu-fundo{position:fixed;inset:0;z-index:100;background:rgba(0,2,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px;overflow-y:auto}
+.fu-modal{width:100%;max-width:560px;background:#FFFFFF;border-radius:24px;box-shadow:0 30px 80px rgba(0,2,14,.35);padding:24px clamp(18px,3vw,32px) 28px;display:flex;flex-direction:column;gap:18px;font-family:Manrope,system-ui,sans-serif;color:#00020E}
+.fu-mtopo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fu-mtopo h2{margin:0;font-family:Oxanium,sans-serif;font-weight:800;font-size:24px;letter-spacing:.04em;text-transform:uppercase}
+.fu-x{width:44px;height:44px;border-radius:12px;border:1.5px solid #DCE6F5;background:#FFFFFF;color:#00020E;display:grid;place-items:center;cursor:pointer}
+.fu-x:hover{border-color:#121CFA;color:#121CFA}
+.fu-form{display:flex;flex-direction:column;gap:16px}
+.fu-form .cad-campo input{width:100%;min-height:52px;border:1.5px solid #9AA6BF;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;color:#00020E;background:#FFFFFF}
+.fu-rot{font-weight:700;font-size:14px}
+.fu-radios{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fu-radios .cad-chip[aria-checked="true"]{border-color:#121CFA;background:#E5F4FF;color:#0A12B8}
+.fu-radios .cad-caixa{border-radius:50%}
+.fu-senha-box{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid #DCE6F5;border-radius:16px;background:#F7FAFE}
+.fu-acoes{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px}
+.fu-acoes .cad-btn{min-height:50px;padding:0 22px;font-size:16px}
+.fu-txt{margin:0;font-size:16px;line-height:1.5}
+.fu-lista{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.45;color:#4A5170}
+.fu-perigo{background:#B3141F;color:#FFFFFF}
+.fu-perigo:hover{background:#00020E}
+.cad-pri,.cad-pri:hover{color:#FFFFFF}
+.cad-sec,.cad-sec:hover{color:#00020E}
+/* Buscas recentes (12/12/2026) */
+.rec-row:hover{background:#F5F9FF}
+/* Faturas (12/12/2026): só mostra as faturas; o pagamento é feito fora do sistema na V1 */
+.wl-table tbody tr:hover{background:#F5F9FF}
+.fa-info{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:14px;background:#E5F4FF;color:#00020E;font-weight:700;font-size:15px;border:1.5px solid #121CFA}
+.fa-info svg{color:#121CFA;flex:none}
+.fa-exemplo{font-family:Oxanium,sans-serif;font-weight:800;font-size:11px;letter-spacing:.16em;padding:3px 8px;border-radius:6px;border:1.5px dashed #4A5170;color:#4A5170;background:#FFFFFF}

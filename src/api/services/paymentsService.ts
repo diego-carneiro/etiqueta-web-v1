@@ -1,5 +1,8 @@
 import api from "../axios";
-import type { PaginatedResponse } from "../types/paginated-response";
+import {
+  clampPageSize,
+  type PaginatedResponse,
+} from "../types/paginated-response";
 
 /** PaymentMethodEnum do backend. */
 export const PAYMENT_METHODS: Record<number, string> = {
@@ -22,9 +25,12 @@ export type Payment = {
   companyId: string;
   companyName: string | null;
   paymentDate: string | null;
+  /** Vencimento da fatura (PaymentDTO.dueDate). */
+  dueDate?: string | null;
   paymentMethod: number;
   status: number;
   amount: number;
+  /** Início do mês de referência da fatura. */
   createdAt: string;
 };
 
@@ -68,7 +74,7 @@ export const getPayments = async (
   const { data } = await api.get("/payments", {
     params: filterParams(filters),
     // Paginação vai nos headers, como nas demais listagens.
-    headers: { page: String(page), pageSize: String(pageSize) },
+    headers: { page: String(page), pageSize: String(clampPageSize(pageSize)) },
   });
   return data;
 };
