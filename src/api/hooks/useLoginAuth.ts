@@ -16,7 +16,9 @@ const loginFeedback = mutationFeedback({
   success: false,
   error: {
     title: "Não foi possível entrar",
-    byStatus: { 400: INVALID_CREDENTIALS, 401: INVALID_CREDENTIALS },
+    // 401: senha errada ou e-mail inexistente. O 400 traz o motivo da API
+    // (cadastro recusado, conta desativada, campos vazios) e é exibido como veio.
+    byStatus: { 401: INVALID_CREDENTIALS },
   },
 });
 
