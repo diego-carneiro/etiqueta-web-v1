@@ -174,6 +174,17 @@ export default function AddLabel() {
 
   const { data: company } = useMyCompany();
   const storeName = company?.tradeName || company?.legalName || "Sua loja";
+  // Só os itens que a loja presta: a API recusa (400) item fora dessa lista.
+  // Enquanto a loja não carrega, mostra todos.
+  const offeredServices = useMemo(() => {
+    if (!company?.companyProvidedServices) return NEW_LABEL_SERVICES;
+    const provided = new Set(
+      company.companyProvidedServices
+        .filter((s) => s.isActive !== false)
+        .map((s) => s.providedServiceId),
+    );
+    return NEW_LABEL_SERVICES.filter((s) => provided.has(s.id));
+  }, [company]);
 
   // ---------- 1 · Carro ----------
   const kmRef = useRef<HTMLInputElement>(null);
@@ -302,7 +313,7 @@ export default function AddLabel() {
   const nextDate = new Date();
   nextDate.setMonth(nextDate.getMonth() + months);
   const finalBrand = brand === OTHER_BRAND ? otherBrand.trim() : brand;
-  const selectedServices = NEW_LABEL_SERVICES.filter((s) =>
+  const selectedServices = offeredServices.filter((s) =>
     selectedIds.includes(s.id),
   );
 
@@ -619,8 +630,14 @@ export default function AddLabel() {
             }}
           >
             <legend style={legendStyle}>3 · FILTROS E ITENS</legend>
+            {offeredServices.length === 0 && (
+              <p style={{ margin: 0, color: C.suave, fontSize: 15 }}>
+                Sua loja não tem itens de troca cadastrados. Fale com o suporte
+                da UnionX.
+              </p>
+            )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {NEW_LABEL_SERVICES.map((s) => {
+              {offeredServices.map((s) => {
                 const on = selectedIds.includes(s.id);
                 return (
                   <button
