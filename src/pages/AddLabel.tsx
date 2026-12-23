@@ -15,7 +15,6 @@ import { NEW_LABEL_SERVICES } from "@/lib/maintenanceServices";
 import {
   deactivatedEmployees,
   loggedUser,
-  recentSearches,
   storeResponsible,
 } from "@/lib/localStore";
 import type { NewLabelState } from "@/lib/vehicleNav";
@@ -368,7 +367,6 @@ export default function AddLabel() {
       {
         onSuccess: () => {
           setSaved(true);
-          recentSearches.markSaved(state.licensePlate);
           queryClient.invalidateQueries({ queryKey: ["vehicleByPlate"] });
           queryClient.invalidateQueries({ queryKey: ["vehicle"] });
           setTimeout(

@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { getVehicleByPlate } from "@/api/services/carsService";
 import { feedback } from "@/lib/feedback";
-import { recentSearches } from "@/lib/localStore";
-import { carName } from "@/lib/labelInsights";
 
 /** Carro de cliente ainda não aprovado (ApprovalStatusEnum 0 = pendente). */
 export const isPendingVehicle = (vehicle?: { approvalStatus?: number } | null) =>
@@ -20,8 +18,8 @@ export const carPath = (plate: string) =>
   `/app/customer-infos?placa=${encodeURIComponent(plate)}`;
 
 /**
- * Busca de placa: valida, consulta o carro, guarda em "Buscas recentes" e
- * abre a tela do carro. Devolve a mensagem de erro de validação (ou "").
+ * Busca de placa: valida, consulta o carro (a API registra a busca em
+ * "Buscas recentes") e abre a tela do carro. Devolve a mensagem de erro de validação (ou "").
  */
 export function usePlateSearch() {
   const navigate = useNavigate();
@@ -46,20 +44,17 @@ export function usePlateSearch() {
     try {
       const vehicle = await queryClient.fetchQuery({
         queryKey: ["vehicleByPlate", plate],
-        queryFn: () => getVehicleByPlate(plate),
+        queryFn: () => getVehicleByPlate(plate, { trackSearch: true }),
       });
       if (!vehicle) {
         feedback.error({ title: "Carro não encontrado", message: notFoundMessage });
         return "";
       }
-      recentSearches.add({
-        plate: vehicle.licensePlate,
-        vehicleId: vehicle.id,
-        car: carName(vehicle),
-        pending: isPendingVehicle(vehicle),
-      });
+      void queryClient.invalidateQueries({ queryKey: ["vehicles", "recentSearches"] });
       navigate(carPath(vehicle.licensePlate));
     } catch (err) {
+      // Placa não encontrada também entra nas buscas da API.
+      void queryClient.invalidateQueries({ queryKey: ["vehicles", "recentSearches"] });
       feedback.error({
         error: err,
         title: "Não foi possível buscar o carro",

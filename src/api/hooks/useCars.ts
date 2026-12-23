@@ -3,6 +3,7 @@ import {
   createVehicle,
   getVehicleById,
   getVehicleByPlate,
+  getRecentSearches,
   type VehicleParams,
 } from "../services/carsService";
 import { mutationFeedback } from "../mutationFeedback";
@@ -35,4 +36,11 @@ export const useVehicleByPlate = (
     queryKey: ["vehicleByPlate", licensePlate],
     queryFn: () => getVehicleByPlate(licensePlate),
     enabled: options?.enabled ?? !!licensePlate,
+  });
+
+/** Buscas de placa da loja (GET /vehicles/recentSearches). */
+export const useRecentSearches = () =>
+  useQuery({
+    queryKey: ["vehicles", "recentSearches"],
+    queryFn: () => getRecentSearches(),
   });

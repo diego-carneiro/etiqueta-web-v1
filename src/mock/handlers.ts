@@ -480,14 +480,56 @@ function vehicleView(vehicle: CustomerVehicle) {
   };
 }
 
+/** Buscas de placa da sessão (GET /vehicles/recentSearches), só em memória. */
+const plateSearches: {
+  id: string;
+  licensePlate: string;
+  found: boolean;
+  searchedAt: string;
+  vehicleId: string | null;
+  vehicleBrand: string | null;
+  vehicleModel: string | null;
+  customerName: string | null;
+  employeeId: null;
+  employeeName: null;
+}[] = [];
+
+const logPlateSearch = (
+  req: MockRequest,
+  plate: string,
+  vehicle?: { id: string; brand: string; model: string } | null,
+) => {
+  if (String(req.query.trackSearch) === "false") return;
+  plateSearches.unshift({
+    id: `busca-${Date.now()}-${plateSearches.length}`,
+    licensePlate: plate,
+    found: !!vehicle,
+    searchedAt: new Date().toISOString(),
+    vehicleId: vehicle?.id ?? null,
+    vehicleBrand: vehicle?.brand ?? null,
+    vehicleModel: vehicle?.model ?? null,
+    customerName: null,
+    employeeId: null,
+    employeeName: null,
+  });
+};
+
+const recentPlateSearches: Handler = (req) =>
+  ok(plateSearches.slice(0, Math.min(Math.max(Number(req.query.limit) || 10, 1), 50)));
+
 const getVehicle: Handler = (req) => {
   const key = req.params.id.toUpperCase();
   const vehicle = allVehicles().find(
     (v) => v.id === req.params.id || v.licensePlate === key,
   );
-  if (vehicle) return ok(vehicleView(vehicle));
+  const byPlate = vehicle?.id !== req.params.id;
+  if (vehicle) {
+    if (byPlate) logPlateSearch(req, key, vehicle);
+    return ok(vehicleView(vehicle));
+  }
 
   if (key === NOT_FOUND_PLATE || !PLATE.test(key)) {
+    if (PLATE.test(key)) logPlateSearch(req, key, null);
     return fail(404, "Veículo não encontrado");
   }
 
@@ -495,6 +537,7 @@ const getVehicle: Handler = (req) => {
   const customer = buildCustomerWithVehicle(random, key);
   getDb().customers.push(customer);
   saveDb();
+  logPlateSearch(req, key, customer.vehicles[0]);
   return ok(vehicleView(customer.vehicles[0]));
 };
 
@@ -994,6 +1037,7 @@ route("POST", "/vehicles", createVehicle);
 route("POST", "/customers/:id/approve", approveCustomer);
 route("POST", "/vehicles/:id/approve", approveVehicle);
 route("PUT", "/vehicles/:id", updateVehicle);
+route("GET", "/vehicles/recentSearches", recentPlateSearches);
 route("GET", "/vehicles/:id", getVehicle);
 
 // Funcionários

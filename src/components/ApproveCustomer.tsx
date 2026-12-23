@@ -9,7 +9,6 @@ import {
 } from "@/api/services/carsService";
 import { approveCustomer, type Customer } from "@/api/services/customerService";
 import { mutationFeedback } from "@/api/mutationFeedback";
-import { recentSearches } from "@/lib/localStore";
 import { PLATE_REGEX, carPath, cleanPlate } from "@/lib/usePlateSearch";
 import {
   C,
@@ -105,7 +104,6 @@ export default function ApproveCustomer({
       error: { title: "Não foi possível aprovar o cliente" },
     }),
     onSuccess: async (_data, car) => {
-      recentSearches.markApproved(vehicle.licensePlate, car.plate);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["vehicleByPlate"] }),
         queryClient.invalidateQueries({ queryKey: ["vehicle"] }),

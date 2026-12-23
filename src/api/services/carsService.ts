@@ -57,12 +57,45 @@ export const getVehicleById = async (vehicleId: string): Promise<Vehicle> => {
   return response.data;
 };
 
+/**
+ * Carro pela placa. Toda consulta entra nas buscas recentes da loja, a não
+ * ser com `trackSearch: false`: só a busca feita pelo usuário deve contar,
+ * não os recarregamentos da tela do carro.
+ */
 export const getVehicleByPlate = async (
   licensePlate: string,
+  { trackSearch = false }: { trackSearch?: boolean } = {},
 ): Promise<Vehicle> => {
-  const response = await api.get(`/vehicles/${licensePlate}`);
+  const response = await api.get(`/vehicles/${licensePlate}`, {
+    params: { trackSearch },
+  });
 
   return response.data;
+};
+
+/** PlateSearchDTO (GET /vehicles/recentSearches). */
+export type PlateSearch = {
+  id: string;
+  licensePlate: string | null;
+  found: boolean;
+  searchedAt: string;
+  vehicleId: string | null;
+  vehicleBrand: string | null;
+  vehicleModel: string | null;
+  customerName: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+};
+
+/**
+ * Últimas buscas de placa da loja (todas as feitas pela loja e pelos seus
+ * funcionários), mais recente primeiro. `limit` vai de 1 a 50.
+ */
+export const getRecentSearches = async (limit = 50): Promise<PlateSearch[]> => {
+  const { data } = await api.get("/vehicles/recentSearches", {
+    params: { limit },
+  });
+  return Array.isArray(data) ? data : [];
 };
 
 /** VehicleUpdateDTO: dados do carro corrigidos pela loja. */
