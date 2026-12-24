@@ -19,7 +19,6 @@ import PaymentsPage from "@/pages/PaymentsPage";
 import EmployeesPage from "@/pages/EmployeesPage";
 import EmployeeRegisterPage from "@/pages/EmployeesRegisterPage";
 import LogsPage from "@/pages/LogsPage";
-import AuditLogs from "@/pages/AuditLogs";
 import AddLabel from "@/pages/AddLabel";
 import StoreProfilePage from "@/pages/StoreProfilePage";
 
@@ -70,7 +69,6 @@ export const Router = createBrowserRouter([
                     element: <EmployeeRegisterPage />,
                   },
                   { path: "logs", element: <LogsPage /> },
-                  { path: "audit-log", element: <AuditLogs /> },
                   { path: "store-profile", element: <StoreProfilePage /> },
                   { path: "*", element: <RouteErrorPage variant="inline" /> },
                 ],

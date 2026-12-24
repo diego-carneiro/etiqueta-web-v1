@@ -112,7 +112,8 @@ const CARS: { brand: string; models: string[] }[] = [
   { brand: "Ford", models: ["Ka", "EcoSport", "Ranger", "Territory"] },
 ];
 
-const FUELS = ["Flex", "Flex", "Flex", "Gasolina", "Diesel", "Híbrido"];
+// FuelTypeEnum: 3 Flex, 1 Gasolina, 4 Diesel, 7 Híbrido.
+const FUELS = [3, 3, 3, 1, 4, 7];
 const COLORS = ["Prata", "Branco", "Preto", "Cinza", "Vermelho", "Azul"];
 
 const STORES: {

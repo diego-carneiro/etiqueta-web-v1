@@ -203,18 +203,6 @@ export default function StoreProfilePage() {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const toggleService = (id: number) =>
-    setForm((prev) =>
-      prev
-        ? {
-            ...prev,
-            services: prev.services.includes(id)
-              ? prev.services.filter((s) => s !== id)
-              : [...prev.services, id],
-          }
-        : prev,
-    );
-
   const updateSchedule = (index: number, patch: Partial<Schedule>) =>
     setForm((prev) =>
       prev
@@ -254,14 +242,6 @@ export default function StoreProfilePage() {
         title: "Campos obrigatórios",
         message:
           "Confira os campos destacados em vermelho antes de salvar as alterações.",
-      });
-      return;
-    }
-
-    if (form.services.length === 0) {
-      feedback.error({
-        title: "Nenhum serviço selecionado",
-        message: "Selecione pelo menos um serviço prestado.",
       });
       return;
     }
@@ -312,7 +292,8 @@ export default function StoreProfilePage() {
         },
         ...otherPhones,
       ],
-      providedServiceIds: [...form.services].sort((a, b) => a - b),
+      // Serviços prestados: só o Admin altera (a API responde 403 à loja),
+      // por isso não vão no envio.
       openingHours: form.schedules
         .filter((s) => s.active)
         .map((s) => ({
@@ -504,37 +485,29 @@ export default function StoreProfilePage() {
           <Card className="border border-gray-200 shadow-sm">
             <CardContent className="px-5 py-4">
               {sectionTitle("Serviços")}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+              <p className="mb-3 text-sm text-gray-500">
+                Para mudar os serviços prestados, fale com o suporte da UnionX.
+              </p>
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
                 {MAINTENANCE_SERVICES.map((service) => {
                   const selected = form.services.includes(service.id);
                   return (
-                    <button
+                    <li
                       key={service.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleService(service.id)}
-                      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm ${
                         selected
                           ? "border-brand bg-brand-light text-brand-black"
                           : "border-gray-300 bg-white text-gray-600"
                       }`}
                     >
                       <span>{service.label}</span>
-                      <span
-                        className={`relative ml-2 h-5 w-9 shrink-0 rounded-full transition-colors ${
-                          selected ? "bg-brand" : "bg-gray-300"
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                            selected ? "translate-x-4" : ""
-                          }`}
-                        />
+                      <span className="ml-2 shrink-0 text-xs font-semibold">
+                        {selected ? "Oferece" : "Não oferece"}
                       </span>
-                    </button>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </CardContent>
           </Card>
 

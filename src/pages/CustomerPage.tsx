@@ -1,9 +1,17 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { recentSearches } from "@/lib/localStore";
-import { carPath, cleanPlate, usePlateSearch } from "@/lib/usePlateSearch";
-import { formatTime } from "@/lib/labelInsights";
+import { useRecentSearches } from "@/api/hooks/useCars";
+import { useLabels } from "@/api/hooks/useLabels";
+import type { PlateSearch } from "@/api/services/carsService";
+import ErrorState from "@/components/ErrorState";
+import {
+  carPath,
+  cleanPlate,
+  isPendingVehicle,
+  usePlateSearch,
+} from "@/lib/usePlateSearch";
+import { formatTime, useVehiclesInfo } from "@/lib/labelInsights";
 import {
   C,
   ListMessage,
@@ -16,16 +24,55 @@ import {
   oxanium,
 } from "@/components/webloja/ui";
 
+const RECENT_LIMIT = 10;
+
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+/** Buscas de hoje que acharam um carro, sem repetir placa (a mais recente fica). */
+const todaySearches = (searches: PlateSearch[]) => {
+  const since = startOfToday().getTime();
+  const seen = new Set<string>();
+  return searches
+    .filter((s) => {
+      const plate = s.licensePlate ?? "";
+      if (!s.found || !s.vehicleId || !plate || seen.has(plate)) return false;
+      if (new Date(s.searchedAt).getTime() < since) return false;
+      seen.add(plate);
+      return true;
+    })
+    .slice(0, RECENT_LIMIT);
+};
+
 /**
  * Buscar placa (Correções V1): placa Mercosul + "Buscas recentes" do dia
- * (até 10, compartilhadas pela loja). Tocar numa busca reabre o carro.
+ * (até 10, compartilhadas pela loja, via GET /vehicles/recentSearches).
+ * Tocar numa busca reabre o carro.
  */
 export default function CustomerPage() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [plate, setPlate] = useState("");
   const [error, setError] = useState("");
   const { search, isSearching } = usePlateSearch();
-  const recent = recentSearches.list();
+  const recentQuery = useRecentSearches();
+  const recent = useMemo(
+    () => todaySearches(recentQuery.data ?? []),
+    [recentQuery.data],
+  );
+  // Selos: cliente pendente pelo carro; "Etiqueta salva" se o carro ganhou
+  // etiqueta hoje nesta loja.
+  const info = useVehiclesInfo(recent.map((r) => r.vehicleId ?? ""));
+  const todayFrom = useMemo(() => startOfToday().toISOString(), []);
+  const { data: todayLabels } = useLabels({
+    params: { dateFrom: todayFrom },
+    paginationHeaders: { page: 1, pageSize: 100 },
+  });
+  const labeledToday = new Set(
+    (todayLabels?.data ?? []).map((label) => label.vehicleId),
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -207,46 +254,70 @@ export default function CustomerPage() {
             Hoje · últimas 10
           </span>
         </div>
-        {recent.length === 0 && (
+        {recentQuery.isLoading && (
+          <ListMessage>Carregando buscas...</ListMessage>
+        )}
+        {recentQuery.isError && (
+          <ErrorState
+            error={recentQuery.error}
+            title="Não foi possível carregar as buscas recentes"
+            onRetry={() => void recentQuery.refetch()}
+            isRetrying={recentQuery.isRefetching}
+          />
+        )}
+        {recentQuery.isSuccess && recent.length === 0 && (
           <ListMessage>Nenhuma placa buscada hoje.</ListMessage>
         )}
-        {recent.map((r) => (
-          <Link
-            key={r.plate}
-            to={carPath(r.plate)}
-            className="rec-row"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "auto minmax(0, 1fr) auto",
-              alignItems: "center",
-              gap: 14,
-              padding: "12px 8px",
-              borderTop: `1px solid ${C.linhaFina}`,
-              color: C.preto,
-              textDecoration: "none",
-              borderRadius: 10,
-            }}
-          >
-            <PlateTag plate={r.plate} />
-            <span
-              style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
+        {recent.map((r) => {
+          const plate = r.licensePlate ?? "";
+          const vehicle = info.vehicle(r.vehicleId ?? "");
+          const car = vehicle
+            ? [vehicle.brand, vehicle.model, vehicle.year]
+                .filter(Boolean)
+                .join(" ")
+            : [r.vehicleBrand, r.vehicleModel].filter(Boolean).join(" ");
+          return (
+            <Link
+              key={plate}
+              to={carPath(plate)}
+              className="rec-row"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "auto minmax(0, 1fr) auto",
+                alignItems: "center",
+                gap: 14,
+                padding: "12px 8px",
+                borderTop: `1px solid ${C.linhaFina}`,
+                color: C.preto,
+                textDecoration: "none",
+                borderRadius: 10,
+              }}
             >
-              <span style={{ fontWeight: 700, fontSize: 15 }}>
-                {r.car || "Carro"}
+              <PlateTag plate={plate} />
+              <span
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  minWidth: 0,
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: 15 }}>
+                  {car || "Carro"}
+                </span>
+                <span style={{ fontSize: 13, color: C.suave }}>
+                  Buscada às {formatTime(r.searchedAt)}
+                </span>
               </span>
-              <span style={{ fontSize: 13, color: C.suave }}>
-                Buscada às {formatTime(r.searchedAt)}
-              </span>
-            </span>
-            {r.pending ? (
-              <Pill {...PILL.alerta}>Cliente pendente</Pill>
-            ) : r.labelSaved ? (
-              <Pill {...PILL.ok}>Etiqueta salva</Pill>
-            ) : (
-              <Pill {...PILL.alerta}>Sem etiqueta</Pill>
-            )}
-          </Link>
-        ))}
+              {isPendingVehicle(vehicle) ? (
+                <Pill {...PILL.alerta}>Cliente pendente</Pill>
+              ) : labeledToday.has(r.vehicleId ?? "") ? (
+                <Pill {...PILL.ok}>Etiqueta salva</Pill>
+              ) : (
+                <Pill {...PILL.alerta}>Sem etiqueta</Pill>
+              )}
+            </Link>
+          );
+        })}
         <span
           style={{
             fontSize: 13,

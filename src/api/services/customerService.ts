@@ -12,8 +12,9 @@ export interface CustomerVehicle {
   brand: string;
   model: string;
   year: number;
-  /** Combustível e cor do carro (VehicleDTO.fuelType e color). */
-  fuelType?: string | null;
+  /** FuelTypeEnum (ver `fuelTypeLabel` em carsService). */
+  fuelType?: number | null;
+  fuelTypeDescription?: string | null;
   color?: string | null;
   currentMileage: number | null;
   approvalStatus: number;

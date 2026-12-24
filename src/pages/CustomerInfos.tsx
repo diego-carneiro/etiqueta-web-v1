@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useVehicleByPlate } from "@/api/hooks/useCars";
+import { fuelTypeLabel } from "@/api/services/carsService";
 import {
   getCustomerById,
   lookupCustomerByPlate,
@@ -233,7 +234,7 @@ export default function CustomerInfos() {
   const title = [vehicle.brand, vehicle.model].filter(Boolean).join(" ");
   const details = [
     vehicle.year,
-    vehicle.fuelType,
+    fuelTypeLabel(vehicle.fuelType),
     vehicle.color,
     owner?.name ? `Motorista: ${owner.name}` : null,
   ]
