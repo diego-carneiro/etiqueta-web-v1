@@ -44,6 +44,8 @@ export interface GetEmployeesParams {
   taxId?: string;
   companyId?: string;
   isActive?: boolean;
+  /** Loja: true traz ativos e desativados (sem ele, só ativos). */
+  includeInactive?: boolean;
 }
 
 export interface ListEmployeesParams {

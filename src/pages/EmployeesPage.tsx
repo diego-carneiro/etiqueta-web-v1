@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Ban,
@@ -28,7 +28,6 @@ import { Input } from "@/components/ui/input";
 import ErrorState from "@/components/ErrorState";
 import { feedback } from "@/lib/feedback";
 import {
-  deactivatedEmployees,
   employeeRoles,
   type EmployeeRole,
 } from "@/lib/localStore";
@@ -85,10 +84,9 @@ const pagerButton = {
 
 const ROLES: EmployeeRole[] = ["Gerente", "Trocador"];
 
-/** Linha da lista: funcionário da API ou desativado guardado no navegador. */
+/** Linha da lista: funcionário da API com a função guardada no navegador. */
 type EmployeeRow = Omit<Employee, "role"> & {
   role?: EmployeeRole;
-  offline?: boolean;
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -133,7 +131,8 @@ export default function EmployeesPage() {
   const sessionCompanyId = getSessionCompanyId() || undefined;
   const { data, isLoading, isError, error, refetch, isRefetching } =
     useEmployees({
-      params: { companyId: sessionCompanyId },
+      // Ativos e desativados (a loja pode pedir includeInactive=true).
+      params: { companyId: sessionCompanyId, includeInactive: true },
       paginationHeaders: {
         page: currentPage,
         pageSize: PAGE_SIZE,
@@ -167,13 +166,13 @@ export default function EmployeesPage() {
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeRow | null>(
     null,
   );
-  // Força a releitura dos dados offline (função / desativados) após mudanças.
-  const [localVersion, setLocalVersion] = useState(0);
+  // Força a releitura da função (guardada no navegador) após mudanças.
+  const [, setLocalVersion] = useState(0);
   const bumpLocal = () => setLocalVersion((v) => v + 1);
 
   // Equipe inteira, para conferir e-mail repetido (só com uma janela aberta).
   const { data: teamData } = useEmployees({
-    params: { companyId: sessionCompanyId },
+    params: { companyId: sessionCompanyId, includeInactive: true },
     paginationHeaders: { page: 1, pageSize: 100 },
     enabled: createOpen || editOpen,
   });
@@ -199,40 +198,20 @@ export default function EmployeesPage() {
   const validateEmail = (value: string, ignoreId?: string) => {
     const normalized = value.trim().toLowerCase();
     if (!EMAIL_REGEX.test(normalized)) return "Digite um e-mail válido.";
-    const repeated = [...team, ...deactivatedEmployees.list()].some(
+    const repeated = team.some(
       (e) => e.id !== ignoreId && e.email?.trim().toLowerCase() === normalized,
     );
     if (repeated) return "Esse e-mail já está em uso por alguém da equipe.";
     return undefined;
   };
 
-  // A API só devolve ativos: os desativados (guardados no navegador) entram
-  // no fim da última página, com o selo "Desativado".
-  const offlineDeactivated = useMemo<EmployeeRow[]>(
-    () =>
-      deactivatedEmployees.list().map((e) => ({
-        id: e.id,
-        name: e.name,
-        email: e.email,
-        role: e.role,
-        isActive: false,
-        offline: true,
-      })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [localVersion],
-  );
   const apiEmployees = data?.data ?? [];
-  const isLastPage = currentPage >= (data?.totalPages ?? 1);
-  const employees: EmployeeRow[] = [
-    ...apiEmployees
-      .filter((e) => !offlineDeactivated.some((d) => d.id === e.id))
-      .map((e) => ({ ...e, role: employeeRoles.get(e.email) })),
-    ...(isLastPage ? offlineDeactivated : []),
-  ];
+  const employees: EmployeeRow[] = apiEmployees.map((e) => ({
+    ...e,
+    role: employeeRoles.get(e.email),
+  }));
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 0;
-
-
 
   // ---------- Cadastrar ----------
   const openCreate = () => {
@@ -309,18 +288,6 @@ export default function EmployeesPage() {
     }
     employeeRoles.set(trimmedEmail, role as EmployeeRole);
 
-    // Desativado: não existe mais na API; edita só a cópia local.
-    if (selectedEmployee.offline) {
-      deactivatedEmployees.update(selectedEmployee.id, {
-        name: trimmedName,
-        email: trimmedEmail,
-        role: role as EmployeeRole,
-      });
-      bumpLocal();
-      setEditOpen(false);
-      feedback.success({ title: "Funcionário atualizado" });
-      return;
-    }
     const changes = {
       ...(trimmedName !== selectedEmployee.name ? { name: trimmedName } : {}),
       ...(trimmedEmail !== selectedEmployee.email
@@ -359,16 +326,7 @@ export default function EmployeesPage() {
     if (!selectedEmployee) return;
     const employee = selectedEmployee;
     deleteEmployee.mutate(employee.id, {
-      onSuccess: () => {
-        // Mantém na lista como "Desativado" (a API não devolve inativos).
-        deactivatedEmployees.add({
-          id: employee.id,
-          name: employee.name,
-          email: employee.email,
-          role: employee.role,
-        });
-        bumpLocal();
-      },
+      onSuccess: () => bumpLocal(),
       onSettled: () => setDeactivateOpen(false),
     });
   };
@@ -540,17 +498,20 @@ export default function EmployeesPage() {
                       {count === 1 ? "etiqueta" : "etiquetas"} em {monthLabel}
                     </span>
                   </span>
+                  {/* Desativado: a API não tem reativação nem edição dele. */}
                   <span style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="wl-ico"
-                      aria-label={`Editar ${employee.name}`}
-                      title="Editar"
-                      onClick={() => openEdit(employee)}
-                      style={iconButton}
-                    >
-                      <Pencil size={18} />
-                    </button>
+                    {isActive && (
+                      <button
+                        type="button"
+                        className="wl-ico"
+                        aria-label={`Editar ${employee.name}`}
+                        title="Editar"
+                        onClick={() => openEdit(employee)}
+                        style={iconButton}
+                      >
+                        <Pencil size={18} />
+                      </button>
+                    )}
                     {isActive && (
                       <button
                         type="button"
@@ -845,7 +806,7 @@ export default function EmployeesPage() {
               </div>
               <FieldError message={errors.role} />
             </div>
-            {!selectedEmployee?.offline && (
+            {selectedEmployee?.isActive !== false && (
               <div className="rounded-lg bg-brand-light/60 p-3">
                 <p className="text-sm text-gray-700">
                   <strong>Senha do App Parceiro.</strong> Use quando o

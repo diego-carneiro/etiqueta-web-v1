@@ -13,7 +13,6 @@ import { useEmployees } from "@/api/hooks/useEmployee";
 import { getSessionCompanyId, useMyCompany } from "@/api/hooks/useCompanies";
 import { NEW_LABEL_SERVICES } from "@/lib/maintenanceServices";
 import {
-  deactivatedEmployees,
   loggedUser,
   storeResponsible,
 } from "@/lib/localStore";
@@ -195,12 +194,10 @@ export default function AddLabel() {
     params: { companyId: getSessionCompanyId() || undefined },
     paginationHeaders: { page: 1, pageSize: 100 },
   });
-  const activeEmployees = useMemo(() => {
-    const deactivated = new Set(deactivatedEmployees.list().map((e) => e.id));
-    return (employeesData?.data ?? []).filter(
-      (e) => e.isActive !== false && !deactivated.has(e.id),
-    );
-  }, [employeesData]);
+  const activeEmployees = useMemo(
+    () => (employeesData?.data ?? []).filter((e) => e.isActive !== false),
+    [employeesData],
+  );
   const [employeeId, setEmployeeId] = useState("");
   // Sugere quem está logado; senão, o primeiro da equipe.
   const loggedName = (storeResponsible.get() || loggedUser.get()).toLowerCase();

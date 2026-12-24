@@ -6,21 +6,11 @@
  * loja NÃO vão ser adicionados à API (só existem login da loja e login do
  * funcionário, sem subtipos; a loja não guarda dados de pessoa).
  * - Função do funcionário (Gerente / Trocador)
- * - Funcionários desativados (se a API passar a devolver inativos, sai daqui)
  * - Responsável da loja (Perfil da loja)
  * - Nome de quem está logado (menu "Logado como ...")
- * - Buscas recentes de placa (tela Buscar placa)
  */
 
 export type EmployeeRole = "Gerente" | "Trocador";
-
-export type DeactivatedEmployee = {
-  id: string;
-  name: string;
-  email: string;
-  role?: EmployeeRole;
-  deactivatedAt: string;
-};
 
 const companyKey = (suffix: string) =>
   `offline:${localStorage.getItem("companyId") ?? "sem-loja"}:${suffix}`;
@@ -60,29 +50,6 @@ export const employeeRoles = {
     delete all[oldEmail.trim().toLowerCase()];
     all[newEmail.trim().toLowerCase()] = role;
     write(companyKey("roles"), all);
-  },
-};
-
-// ---------------- Funcionários desativados ----------------
-
-export const deactivatedEmployees = {
-  list(): DeactivatedEmployee[] {
-    return read<DeactivatedEmployee[]>(companyKey("deactivated"), []);
-  },
-  add(employee: Omit<DeactivatedEmployee, "deactivatedAt">) {
-    const all = deactivatedEmployees
-      .list()
-      .filter((e) => e.id !== employee.id);
-    all.push({ ...employee, deactivatedAt: new Date().toISOString() });
-    write(companyKey("deactivated"), all);
-  },
-  update(id: string, patch: Partial<DeactivatedEmployee>) {
-    write(
-      companyKey("deactivated"),
-      deactivatedEmployees
-        .list()
-        .map((e) => (e.id === id ? { ...e, ...patch } : e)),
-    );
   },
 };
 

@@ -625,7 +625,12 @@ function visibleEmployees(req: MockRequest) {
     scopeCompanyId(req) ??
     ((req.query.companyId ?? req.query.serviceCenterId) as string | undefined);
   return getDb()
-    .employees.filter((e) => e.isActive && (!companyId || e.companyId === companyId))
+    .employees.filter(
+      (e) =>
+        (String(req.query.includeInactive) === "true" ||
+          (String(req.query.isActive) === "false" ? !e.isActive : e.isActive)) &&
+        (!companyId || e.companyId === companyId),
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
