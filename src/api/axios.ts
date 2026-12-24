@@ -1,5 +1,6 @@
 import axios from "axios";
 import { authStorage } from "./authStorage";
+import { API_URL } from "./config";
 import { markSessionExpired } from "./errors";
 import { handleSessionExpired } from "./session";
 import { MOCK_ENABLED } from "@/mock";
@@ -16,7 +17,7 @@ declare module "axios" {
 }
 
 const api = axios.create({
-  baseURL: "https://etiqueta-back-production.up.railway.app",
+  baseURL: API_URL,
   // Sem timeout, uma requisição travada deixaria a tela carregando para sempre.
   timeout: 30_000,
   headers: {

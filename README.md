@@ -1,8 +1,15 @@
 # Etiqueta Digital — versão API TEST (branch `API-test`)
 
 Esta branch é a versão **MOCK TEST** (mesmo visual e mesmas telas) ligada à
-**API real** (`https://etiqueta-back-production.up.railway.app`, Swagger em
-`/swagger/index.html`), para testar o app de forma fullstack.
+**API real**, para testar o app de forma fullstack. A API depende do ambiente
+(`src/api/config.ts`):
+
+| Onde roda | API |
+| --- | --- |
+| `etiquetadigital.app` (produção, branch `main`) | `https://api.etiquetadigital.app` (sem Swagger) |
+| Previews da Vercel e localhost | `https://api-staging.etiquetadigital.app` (Swagger em `/swagger/index.html`) |
+
+`VITE_API_URL` no build sobrescreve a escolha.
 
 - Por padrão usa a API real. Para voltar aos dados fictícios, faça o build
   com `VITE_MOCK_API=true` (o selo amarelo MOCK TEST volta a aparecer).
@@ -17,8 +24,9 @@ Esta branch é a versão **MOCK TEST** (mesmo visual e mesmas telas) ligada à
     data de cadastro da loja (`CompanyDTO.createdAt`) e CPF do motorista
     (`Customer.taxId`, 11 dígitos).
   - Não vão existir na API: função do funcionário (Gerente/Trocador) e
-    responsável da loja. Ficam só no navegador (`src/lib/localStore.ts`),
-    junto com as buscas recentes.
+    responsável da loja. Ficam só no navegador (`src/lib/localStore.ts`).
+  - Buscas recentes e funcionários desativados vêm da API
+    (`GET /vehicles/recentSearches` e `GET /employees?includeInactive=true`).
   - Paginação: no máximo 100 por página (o front usa 5, 10, 50 ou 100).
     Contadores usam `GET /labels/total` e `GET /payments/summary`.
 
